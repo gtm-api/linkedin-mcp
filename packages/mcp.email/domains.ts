@@ -1,7 +1,7 @@
 // The Domain projections of gtm.service.email, in one module because they embed
 // each other (a message answers with its thread, a thread with its last
 // messages, a mailbox verb with the activity-log row and the sync run it
-// made), and fifteen entity files importing each other in a ring would not
+// made), and sixteen entity files importing each other in a ring would not
 // load. Each entity's filters, requests and tools stay in its own
 // {entity}/mcp-tools.ts.
 //
@@ -58,6 +58,8 @@ export const EmailOauthAppProvider = z.enum(['google', 'microsoft']);
 export const EmailOauthAppAuthKind = z.enum(['oauth_client', 'service_account', 'app_only']);
 export const EmailOauthAppPublishingStatus = z.enum(['unknown', 'testing', 'unverified', 'verified']);
 export const EmailOauthAppStatus = z.enum(['verified', 'failed']);
+
+export const EmailConnectLinkStatus = z.enum(['active', 'expired', 'used', 'revoked']);
 
 // ─── values ─────────────────────────────────────────────────────────────
 
@@ -435,6 +437,36 @@ export const EmailOauthApp = z.object({
   created_at: z.string().nullable(),
   updated_at: z.string().nullable(),
   deleted_at: z.string().nullable(),
+}).passthrough();
+
+// The hosted connect link (2026-11-27): request_email_account_connect_link and the
+// reconnect link of reconnect_email_account make the row. `provider` is a
+// described string, not an enum: the backend closes it with a list of constants
+// (EmailConnectLinkDomain::PROVIDERS), and no PHP enum carries those three values.
+export const EmailConnectLink = z.object({
+  sid: z.string(),
+  team_sid: z.string(),
+  email_box_sid: z.string().nullable().describe('The email server the mailbox lands on.'),
+  provider: z.string().nullable().describe('google, microsoft or imap_smtp; null: the mailbox owner picks on the page.'),
+  email_account_sid: z.string().nullable().describe('Set on a reconnect link: the mailbox it gives new credentials to.'),
+  email_oauth_app_sid: z.string().nullable().describe("The team's sign-in application the consent runs through; null: the platform's."),
+  success_redirect_url: z.string().nullable().describe('Where the page sends the person when done.'),
+  backfill_days: z.number().int().describe('Days of history mirrored at connect.'),
+  display_name: z.string().nullable(),
+  label: z.string().nullable().describe("The customer's own tag; carried by the IMAP form."),
+  client_reference: z.string().nullable().describe("The caller's own id of the link; email-accounts.signed-in says it."),
+  connect_url: z.string()
+    .describe('The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.'),
+  status: EmailConnectLinkStatus
+    .describe('active: it opens. expired: past expires_at; extend or renew opens it again. used: a mailbox was connected through it. revoked: cancelled. used and revoked are final.'),
+  expires_at: z.string(),
+  last_opened_at: z.string().nullable().describe('The last time its page was opened.'),
+  used_at: z.string().nullable(),
+  connected_email_account_sid: z.string().nullable().describe('The mailbox its completed connect landed.'),
+  revoked_at: z.string().nullable(),
+  created_by: AccessIdentityValue.nullable().describe('Who asked for the link.'),
+  created_at: z.string().nullable(),
+  updated_at: z.string().nullable(),
 }).passthrough();
 
 export const EmailBoxSettingsDefaults = z.object({

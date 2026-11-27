@@ -41,6 +41,7 @@ import {
   RowError,
 } from '../domains';
 import {
+  ConnectLinkTtlHours,
   emailCommon,
   emailRoute,
   metricsResponse,
@@ -269,7 +270,7 @@ export const emailAccountsTools: ToolDefinition[] = [
     ...base,
     name: 'request_email_account_connect_link',
     description:
-      "Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 24 hours; hand it to the person. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. Requires can_manage_email_accounts.",
+      "Get a link the owner of a mailbox opens to connect it: they sign in with Google or Microsoft, or type their IMAP and SMTP details, on a hosted page, so no password ever passes through you. result.connect_url lives 7 days unless ttl_hours says otherwise; hand it to the person. The link is a record (result.email_connect_link_sid): search_email_connect_links lists it, extend_email_connect_link gives the same URL more time, renew_email_connect_link replaces it, revoke_email_connect_link cancels it. The mailbox appears (search_email_accounts) once they finish, on the server this call named: the email-accounts.signed-in webhook says so at once, email-accounts.connected when its first sync ends. With no free seat on the server the mailbox lands held (subscription_required). A mailbox that needs new credentials takes reconnect_email_account instead. Requires can_manage_email_accounts.",
     toolClass: 'typical',
     route: emailRoute('POST', '/api/email-accounts/request-connect-link'),
     operation: 'action',
@@ -288,6 +289,7 @@ export const emailAccountsTools: ToolDefinition[] = [
       label: z.string().max(64).nullable().optional().describe("The customer's own tag; carried by the IMAP form."),
       client_reference: z.string().max(128).regex(/^[A-Za-z0-9._:-]+$/).nullable().optional()
         .describe("Your own id of this link, an id and not text: up to 128 ASCII letters, digits, '.', '_', ':' and '-'. email-accounts.signed-in says it when the owner signs the mailbox in. No other webhook carries it and the mailbox keeps none."),
+      ttl_hours: ConnectLinkTtlHours,
       ...emailCommon,
     }),
     outputSchema: McpActionResponse(z.null(), z.object({
@@ -295,6 +297,8 @@ export const emailAccountsTools: ToolDefinition[] = [
       expires_at: z.string(),
       email_oauth_app_sid: z.string().nullable().optional().describe('The application the sign-in will run through; null: the platform\'s.'),
       client_reference: z.string().nullable().optional().describe('The reference the link carries, as it was taken; null for none.'),
+      email_connect_link_sid: z.string()
+        .describe('The link\'s own record (em_cl_...): read, extend, renew or revoke it with the email_connect_links tools.'),
     })),
     annotations: { title: 'Request email account connect link', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
@@ -302,7 +306,7 @@ export const emailAccountsTools: ToolDefinition[] = [
     ...base,
     name: 'reconnect_email_account',
     description:
-      "Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 24 hours): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. Requires can_update_email_accounts.",
+      "Give a mailbox new credentials when it reads reconnect_required or disconnected. The answer is a link bound to that mailbox (result.mode hosted_link, connect_url, 7 days): its owner signs in or types the new password on the hosted page, and the same mailbox turns active and catches up, with its history and settings kept. The link is listed by search_email_connect_links (filter.email_account_sid) and is extended, renewed or revoked like any connect link. Signing in as another mailbox is refused there. A mailbox under a service_account or app_only application has no consent to renew: it is reconnected inside the call (mode reconnected). A held mailbox (subscription_required) answers 402; a hosted one cannot be reconnected. Requires can_update_email_accounts.",
     toolClass: 'complex',
     route: emailRoute('POST', '/api/email-accounts/{sid}/reconnect'),
     operation: 'action',

@@ -60,7 +60,7 @@ export const SERVICE_META: Record<PublicServiceId, ServiceMeta> = {
   email: {
     title: 'GTM API public contract: gtm.service.email',
     summary:
-      "Connected mailboxes and everything driven through them: Google, Microsoft and IMAP/SMTP accounts with their limits, warmup and health, the mirrored inbox (threads, messages, folders), sending now or on a schedule (a repeat under the caller's own key is answered by the first send), the stop-list, bounces and engagement, the sign-in applications mailboxes connect through, and tracking and sending domains.",
+      "Connected mailboxes and everything driven through them: Google, Microsoft and IMAP/SMTP accounts with their limits, warmup and health, the hosted connect links their owners sign in through, the mirrored inbox (threads, messages, folders), sending now or on a schedule (a repeat under the caller's own key is answered by the first send), the stop-list, bounces and engagement, the sign-in applications mailboxes connect through, and tracking and sending domains.",
     servers: [
       { url: 'https://app.gtm-api.com/email/v4', description: 'Production, through the app.gtm-api.com gateway' },
     ],

@@ -296,11 +296,11 @@ from `fixtures/contract-oracle/mass-action-allowlist.json` (`recall` and `return
 `massAction: true`, which is what closes the waiver; declaring `false` would have failed the parity
 gate the other way).
 
-## mcp.email: 4 mounts / 65 tools defined, 61 served
+## mcp.email: 4 mounts / 70 tools defined, 66 served
 
 | Mount group | Mount | Registry packages (tools) | Tools | Status |
 |---|---|---|---|---|
-| accounts | `/mcp/email/accounts` | email_accounts (18 defined, 15 served), email_account_sync_runs (1), email_account_activity_log (1), email_account_health (1), and `search_email_boxes` and `search_email_account_directory` of mcp.id by tool selector | 20 | ✅ |
+| accounts | `/mcp/email/accounts` | email_accounts (18 defined, 15 served), email_connect_links (5), email_account_sync_runs (1), email_account_activity_log (1), email_account_health (1), and `search_email_boxes` and `search_email_account_directory` of mcp.id by tool selector | 25 | ✅ (budget 25, at cap) |
 | infrastructure | `/mcp/email/infrastructure` | email_box_settings (4), email_oauth_apps (5 defined, 4 served), email_domains (2), email_tracking_domains (4), email_sending_domains (4), and `search_email_boxes` | 19 | ✅ |
 | messaging | `/mcp/email/messaging` | email_messages (12), email_threads (4), email_folders (1), `search_email_boxes` and `search_email_account_directory` | 19 | ✅ |
 | deliverability | `/mcp/email/deliverability` | email_suppressions (4), email_bounce_log (2), email_engagements (2), `search_email_boxes` and `search_email_account_directory` | 10 | ✅ |
@@ -308,6 +308,18 @@ gate the other way).
 2026-11-13 - `@gtm/mcp-email`, authored by the `research-to-mcp` skill from
 `product/research/gtm.service.email/entities/`: one definition per public route, 65 in 15 packages.
 The ratchet fell from 65 to 0 and the ledger is empty.
+
+2026-11-27 - email 65 to 70 defined and 61 to 66 served, accounts 20 to 25 (at cap):
+`mcp.email/email_connect_links`, the hosted connect link as a record with a lifecycle
+(gtm.service.email `93cf629`, research `email_connect_links.md`). `search_email_connect_links`,
+`get_email_connect_link`, `extend_email_connect_link` (the same URL lives longer),
+`renew_email_connect_link` (a new URL; the old one and every sign-in started through it stop) and
+`revoke_email_connect_link`, the last two behind the preview gate since each stops a URL somebody
+holds. They ride with the verb that makes a link, `request_email_account_connect_link`, which takes
+`ttl_hours` (1 to 720, default 168; until then a link lived a fixed 24 hours) and answers
+`email_connect_link_sid`; the reconnect link of `reconnect_email_account` lives 7 days too. The
+accounts mount has no slot left: the next tool there needs a decision on the mount, not a raise.
+The five routes arrived with their tools, so the ratchet stayed 0.
 
 **The server a call is for.** A workspace may own several email servers (email boxes, `em_bx_*`, the
 registry is `mcp.id/email_boxes`), each its own deployment of gtm.service.email with its own database,
@@ -333,9 +345,10 @@ Those fields are `restOnlyInputs`, new with this package: on the schema, so the 
 documents them, and never shown to an MCP client (`input-schema.ts` leaves them out and the strict
 parse refuses one sent anyway).
 
-**Behind the preview gate, 10.** `send_email_message`; `delete_email_account`,
+**Behind the preview gate, 12.** `send_email_message`; `delete_email_account`,
 `disconnect_email_account`, `delete_email_message`, `delete_email_suppression`,
 `delete_email_tracking_domain`, `delete_email_sending_domain`, `delete_email_oauth_app`;
+`renew_email_connect_link` and `revoke_email_connect_link` (2026-11-27: each stops a link's URL);
 `apply_email_box_settings_defaults` (it overwrites the limits of every mailbox of a server); and
 `bulk_action_email_accounts`, which is REST only and carries the flag for the reference.
 
@@ -372,9 +385,12 @@ than answering from stale local data (Eugene, 2026-08-14).
 
 ## Facade
 
-`/mcp`: `facade: 'toolsets'` (3 meta-tools) over all five services, **339 tools served**
-(linkedin 200 + id 56 + orchestration 20 + email 61 + support 2) of 375 defined: the 36 REST-only
-definitions (surface api) are in no toolset, and `call_tool` refuses them by name.
+`/mcp`: `facade: 'toolsets'` (3 meta-tools) over all five services, **345 tools served**
+(linkedin 201 + id 56 + orchestration 20 + email 66 + support 2) of 382 defined: the 37 REST-only
+definitions (surface api) are in no toolset, and `call_tool` refuses them by name. Read off the
+registry on 2026-11-27, with the connect links: the linkedin 201 counts
+`enrich_linkedin_person_standard_profile` of the same day, which the linkedin section above does
+not count yet.
 
 The support row used to be left out of the facade's selectors, with the note that "support is not a
 service". That was wrong twice over. `support` is a `ServiceId` like the other three, and the
@@ -389,9 +405,9 @@ facade's declared set equals the registry, which is what stops that number drift
 running on a local handler over the docs index instead of a backend service is a dispatch detail
 (`localHandler`), not a reason to hide it from the one endpoint that is meant to be the whole platform.
 
-Totals: **66 registry packages / 375 tools defined, 339 served**, over **22 mounts + 1 facade**. By
-service: linkedin 200 (27 packages), id 85 defined and 56 served (19), orchestration 23 defined and 20
-served (4), email 65 defined and 61 served (15), support 2 (1). Every number in this file is read off
+Totals: **67 registry packages / 382 tools defined, 345 served**, over **23 mounts + 1 facade**. By
+service: linkedin 201 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
+served (4), email 70 defined and 66 served (16), support 2 (1). Every number in this file is read off
 the built registry (`buildRegistry` over the five barrels, then `resolveMounts` over `MOUNTS`); the per-mount ones are the headroom table
 `tests/worker-boot.test.ts` prints on a green run, so re-run it rather than editing a count by hand.
 

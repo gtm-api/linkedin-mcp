@@ -52,16 +52,19 @@ export const oneOf = <E extends z.ZodEnum<[string, ...string[]]>>(values: E, ops
   filterOp(values, ops).optional();
 
 /**
- * The input of a search tool: the shared request (filter, sort, page_size 0..500,
- * cursor) plus the server field. `include` is offered only where the route
- * builds an included block; a route with no include rule refuses the key.
+ * The input of a search tool: the shared request (filter, sort, page_size 0 to
+ * maxPageSize, cursor) plus the server field. `include` is offered only where the
+ * route builds an included block; a route with no include rule refuses the key.
+ * maxPageSize is the route's own page_size ceiling (500 on most email searches,
+ * 200 on the connect links).
  */
 export function searchInput<F extends z.ZodTypeAny>(
   filter: F,
   sortable: z.ZodEnum<[string, ...string[]]>,
   include?: z.ZodEnum<[string, ...string[]]>,
+  maxPageSize = 500,
 ) {
-  const request = McpSearchRequestSchema(filter, include, sortable).extend(emailBoxField);
+  const request = McpSearchRequestSchema(filter, include, sortable, maxPageSize).extend(emailBoxField);
   return include ? request : request.omit({ include: true });
 }
 
@@ -107,6 +110,14 @@ export const WarmupConfigInput = z.object({
   ramp_step_per_day: z.number().int().min(1).max(50),
   target_daily: z.number().int().min(5).max(2000),
 });
+
+/**
+ * How long a hosted connect link lives from now (2026-11-27): when it is made
+ * (request_email_account_connect_link), extended or renewed. The bounds are
+ * EmailConnectLinkDomain's MAX_TTL_HOURS and DEFAULT_TTL_HOURS.
+ */
+export const ConnectLinkTtlHours = z.number().int().min(1).max(720).nullable().optional()
+  .describe('How long the link lives from now, in hours: 1 to 720 (30 days). Default 168 (7 days).');
 
 export const SendingLimitsInput = z.object({
   daily_limit: z.number().int().min(1).max(2000),

@@ -1,5 +1,6 @@
 import type { ToolPackage } from '@gtm/mcp-runtime/types';
 import { emailAccountsTools } from './email_accounts/mcp-tools';
+import { emailConnectLinksTools } from './email_connect_links/mcp-tools';
 import { emailAccountSyncRunsTools } from './email_account_sync_runs/mcp-tools';
 import { emailAccountActivityLogTools } from './email_account_activity_log/mcp-tools';
 import { emailAccountHealthTools } from './email_account_health/mcp-tools';
@@ -30,6 +31,7 @@ const pkg = (entity: string, tools: ToolPackage['tools']): ToolPackage => ({
 // PACKAGES.md.
 export const emailPackages: ToolPackage[] = [
   pkg('email_accounts', emailAccountsTools),
+  pkg('email_connect_links', emailConnectLinksTools),
   pkg('email_account_sync_runs', emailAccountSyncRunsTools),
   pkg('email_account_activity_log', emailAccountActivityLogTools),
   pkg('email_account_health', emailAccountHealthTools),

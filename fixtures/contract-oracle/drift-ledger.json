@@ -24,7 +24,7 @@
     "uncovered_routes": []
   },
   "email": {
-    "_note": "Empty since 2026-11-13: @gtm/mcp-email covers every public route of gtm.service.email (65), so nothing is uncovered and nothing is stale. Until that day uncovered_routes listed the entire public surface route by route (65 on 2026-11-12, from 44 on 2026-07-27), because the service had no MCP package at all and a service missing from the freshness gate's list is not covered debt, it is invisible debt. A route the backend adds from here on fails the gate until a tool covers it or it is listed here with its reason.",
+    "_note": "Empty since 2026-11-13: @gtm/mcp-email covers every public route of gtm.service.email (65, and 70 since the five email-connect-links routes of 2026-11-27), so nothing is uncovered and nothing is stale. Until that day uncovered_routes listed the entire public surface route by route (65 on 2026-11-12, from 44 on 2026-07-27), because the service had no MCP package at all and a service missing from the freshness gate's list is not covered debt, it is invisible debt. A route the backend adds from here on fails the gate until a tool covers it or it is listed here with its reason.",
     "stale_routes": [],
     "uncovered_routes": []
   }

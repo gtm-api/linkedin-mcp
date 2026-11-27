@@ -420,17 +420,19 @@ export const MOUNTS: MountConfig[] = [
   {
     // gtm.service.email (2026-11-13), four mounts by what an agent is doing:
     // running mailboxes, setting a server up, working the inbox, and list
-    // hygiene. Each is under the default 25 with room to grow. The three
-    // definitions of email_accounts that are REST only (create, bulk-create-imap,
-    // bulk-action) and create of email_oauth_apps serve nothing here: a secret
-    // or a bulk payload never passes through a model.
+    // hygiene. The three definitions of email_accounts that are REST only
+    // (create, bulk-create-imap, bulk-action) and create of email_oauth_apps
+    // serve nothing here: a secret or a bulk payload never passes through a
+    // model. This mount is at the default 25 since the connect links joined it
+    // (2026-11-27): they ride with the verb that makes them.
     path: '/mcp/email/accounts',
     name: 'gtm-email-accounts',
     instructions:
-      'GTM email mailboxes: find one with search_email_accounts, then read it, change its limits, warmup and tracking, pause or resume its sending, start a sync, and follow its sync runs, activity log and health. To connect a mailbox, request_email_account_connect_link returns a page its owner signs in on, so no password passes through here; bulk_create_email_accounts connects many through a service account or an app-only application; a mailbox that needs new credentials takes reconnect_email_account. Connecting with a password or a refresh token in the request, and the batch verbs over many mailboxes, are REST only. Disconnect and delete are protected (preview → confirm).'
+      'GTM email mailboxes: find one with search_email_accounts, then read it, change its limits, warmup and tracking, pause or resume its sending, start a sync, and follow its sync runs, activity log and health. To connect a mailbox, request_email_account_connect_link returns a page its owner signs in on, so no password passes through here; bulk_create_email_accounts connects many through a service account or an app-only application; a mailbox that needs new credentials takes reconnect_email_account. A connect link lives 7 days unless ttl_hours says otherwise, and is a record: search_email_connect_links and get_email_connect_link read it, extend_email_connect_link gives the same URL more time, renew_email_connect_link replaces the URL, revoke_email_connect_link cancels it. Connecting with a password or a refresh token in the request, and the batch verbs over many mailboxes, are REST only. Disconnect, delete, and the renew and revoke of a connect link are protected (preview → confirm).'
       + EMAIL_SERVER_NOTE,
     selectors: [
       pem('email_accounts'),
+      pem('email_connect_links'),
       pem('email_account_sync_runs'),
       pem('email_account_activity_log'),
       pem('email_account_health'),
