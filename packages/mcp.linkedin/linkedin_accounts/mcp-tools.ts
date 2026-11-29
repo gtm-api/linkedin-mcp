@@ -131,7 +131,7 @@ const LinkedinAccount = z.object({
   has_premium: z.boolean(),
   has_sn: z.boolean(),
   recruiter_status: LinkedinAccountRecruiterStatus.nullable()
-    .describe("The account's LinkedIn Recruiter status. null = no Recruiter seat (the premium check's recruiter probe said no, or never ran). active = the seat's Recruiter (enterprise) session answers talent calls. signed_out = LinkedIn Recruiter asks the seat holder for the LinkedIn password again (about every 30 days): every recruiter tool answers 409 recruiter_reauth_required and the recruiter sync waits until the seat holder signs in through the cloud browser from the account's page (the 409's context.account_url); the status returns to active by itself once they have. Filter on it to find seats that need their holder."),
+    .describe("The account's LinkedIn Recruiter status. null = no Recruiter seat (the premium check's recruiter probe said no, or never ran). active = the seat's Recruiter (enterprise) session answers talent calls. signed_out = LinkedIn Recruiter asks the seat holder for the LinkedIn password again (about every 30 days), or to confirm its sign-in acknowledgement page for the contract once: every recruiter tool answers 409 recruiter_reauth_required (recruiter_acknowledgement_required for the page) and the recruiter sync waits until the seat holder signs in through the cloud browser from the account's page (the 409's context.account_url); the status returns to active by itself once they have. Filter on it to find seats that need their holder."),
   // The account-wide smart-limit switch (2026-09-10): one boolean for every
   // bucket. true = the warmup governs the caps and a typed daily_limit /
   // delay_in_seconds on any limit row is refused (409

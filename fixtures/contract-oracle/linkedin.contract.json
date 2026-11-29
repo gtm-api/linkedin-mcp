@@ -9950,6 +9950,10 @@
                 {
                     "name": "SessionUnconfirmed",
                     "value": "session_unconfirmed"
+                },
+                {
+                    "name": "AcknowledgementRequired",
+                    "value": "acknowledgement_required"
                 }
             ]
         },
@@ -69937,6 +69941,7 @@
         "reaction_not_removed": "LinkedIn did not remove a reaction here: this account had none on the post.",
         "recipient_or_conversation_required": "Address the Recruiter send: pass linkedin_conversation_sid for an existing thread, or a recipient (recruiter_id, ln_id or sn_id) to open one.",
         "recipient_unresolvable": "This thread stores no id of its counterpart, so a new Recruiter message cannot be addressed; sync the recruiter inbox and retry, or send by recipient id.",
+        "recruiter_acknowledgement_required": "LinkedIn Recruiter asks the seat holder to confirm its sign-in acknowledgement page for the contract once; the account is not restricted. Press Sign in to Recruiter on the account page, confirm the page in the cloud browser, then retry.",
         "recruiter_reauth_required": "The Recruiter session of this account expired; sign in to Recruiter again from the account page.",
         "release_not_supported": "A share is recalled, not released; use recall.",
         "replied": "The person wrote in this thread after stop_if_replied_after, so nothing was sent; read their message (context.linkedin_message_sid) before you send again.",
