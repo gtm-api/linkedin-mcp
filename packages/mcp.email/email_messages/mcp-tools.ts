@@ -277,7 +277,7 @@ export const emailMessagesTools: ToolDefinition[] = [
       custom_headers: z.array(z.object({
         name: z.string().max(255),
         value: z.string().max(2048),
-      })).nullable().optional().describe('X-* headers, List-Unsubscribe or Reply-To; any other name is refused.'),
+      })).nullable().optional().describe('X-* headers, List-Unsubscribe, List-Unsubscribe-Post and Reply-To; any other name is refused (422 header_not_allowed), and X-Gtm-Message-Sid is the platform\'s own mark (header_reserved). The platform sets no List-Unsubscribe of its own: for a one-click unsubscribe (RFC 8058) set List-Unsubscribe with an https link in angle brackets (<https://...>) and, beside it, List-Unsubscribe-Post once, with the one value List-Unsubscribe=One-Click; another value is 422 header_value_invalid, a Post without that https List-Unsubscribe or named twice is 422 header_not_allowed. Reply-To takes email addresses separated by commas; no value may hold a line break.'),
       ...emailCommon,
     }),
     outputSchema: McpActionResponse(EmailMessage, SendResult).extend({
