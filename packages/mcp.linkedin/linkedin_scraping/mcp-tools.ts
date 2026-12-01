@@ -654,10 +654,12 @@ const PageNumberPaging = z.object({
 
 // Six engines on this surface carry a result count on the wire, jobs, events,
 // groups, courses, products and schools, so their paging block can fill `total` where every other
-// page-numbered engine leaves it null. The number is whatever "N results" line
-// the rendered page printed first, so a capped display ("1,000+ results") comes
-// back as null and a second counter widget on the page could hand back the wrong
-// one. It is a figure to show a user, never a loop bound.
+// page-numbered engine leaves it null. The number is the count line the page
+// prints above its results ("About 5,900 results", "Info zu 5.900 Ergebnissen"),
+// read in the page's own number format on any interface language (node
+// 2026-11-30); a count with a plus ("1,000+ results") is a floor and comes back
+// null, and on jobs so does one the pager shows to be a floor. It is a figure to
+// show a user, never a loop bound.
 const CountedPageNumberPaging = PageNumberPaging
   .describe('Page-numbered paging: re-call with page + 1 while has_more. total carries LinkedIn\'s own result count when the page printed one, best effort and null otherwise, so drive the loop from has_more.');
 
@@ -697,7 +699,7 @@ const LinkedinPersonPreview = z.object({
   company_name: z.string().nullable().describe('Sales Navigator (the current position\'s company) and Recruiter engines; the regular card prints no structured company (read the headline).'),
   location: z.string().nullable().describe('The card\'s location line on the regular and Recruiter engines; the member\'s region on Sales Navigator.'),
   avatar_url: z.string().nullable().describe('Best effort on the regular engines (a DOM lookup, null when the card image had not rendered).'),
-  connection_degree: z.string().nullable().describe('The degree as the engine prints it: 1st, 2nd, 3rd or 3rd+ on the regular engines; 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter.'),
+  connection_degree: z.string().nullable().describe('The degree: 1st, 2nd, 3rd or 3rd+ on the regular engines, in LinkedIn\'s English spelling on any interface language, read off the badge\'s digit and short ordinal mark (a German card\'s "3.+" reads 3rd+; English and German verified, and a badge written another way reads null); 1st, 2nd, 3rd or out_of_network on Sales Navigator (its 3rd covers the 3rd degree and beyond) and Recruiter.'),
 }).passthrough();
 
 // The Sales Navigator lead: the common set, filled from the search page's own
@@ -759,12 +761,13 @@ const LinkedinCompanyPreview = z.object({
 // *_ln_id, like post_ln_id and company_ln_id above), and job_url is built from
 // that id rather than read off the page, so it carries no tracking parameters.
 //
-// Everything textual is lifted off the rendered card by ENGLISH markers ("Easy
-// Apply", "Posted 3 days ago", the "(Remote)" parenthetical). On an executor
-// whose LinkedIn UI is in another language the flags read false, the text fields
-// read null, and in the worst case no row survives at all while the call still
-// reports success. That is a node-side property, not something our edge can
-// repair, so account UI language is a real precondition for this vertical.
+// Every field is read off the card's structure rather than its English words
+// (node 2026-11-30), so rows and fields come back on any LinkedIn UI language.
+// The results page is opened in English (`_l=en_US`, node 2026-12-01), so the
+// texts come back in English on every account; a page LinkedIn still serves in
+// another language reads as it writes them ("Vor 4 Tagen veröffentlicht").
+// workplace_type is mapped onto its three values through the page's own
+// "Workplace type" filter labels.
 const LinkedinJobPreview = z.object({
   job_ln_id: z.string().describe('LinkedIn\'s numeric posting id, the only stable identity a job row carries. A card whose id cannot be read is dropped rather than returned half-formed.'),
   job_url: z.string().describe('https://www.linkedin.com/jobs/view/{job_ln_id}/ , composed from the id, so it is stable and free of tracking parameters.'),
@@ -798,20 +801,25 @@ const LinkedinJobPreview = z.object({
 // search, where the fix for a missing required field was to drop the row rather
 // than emit a null into a non-nullable output field.
 //
-// The parser is ENGLISH-ONLY and never throws: it splits the card by font role
-// and by English markers ("Online", "In person", "By <organizer>", "N attendees").
-// On another interface language, on a LinkedIn shape drift, or when the
-// rehydration global does not appear inside the plugin's 10 s wait, it answers
-// zero rows with status success, the same shape as a genuine end of feed.
+// The parser never throws: it splits the card by font role and by the card's
+// layout rather than English words (node 2026-11-30), so rows and fields come
+// back on any interface language. Two reads need the English page: organizer (the
+// "By <name>" label) and the zero state "Be the first attendee", which reads
+// attendee_count 0. The plugin opens the results page with `_l=en_US` (node
+// 2026-12-01), so both fill on every account, and only a page LinkedIn still
+// serves in another language leaves them null. On a LinkedIn shape
+// drift, or when the rehydration global does not appear inside the plugin's 10 s
+// wait, it answers zero rows with status success, the same shape as a genuine
+// end of feed.
 const LinkedinEventPreview = z.object({
   event_ln_id: z.string().describe('LinkedIn\'s numeric event id (the wire\'s event_id), the only stable identity an event row carries. A card whose id cannot be read is dropped rather than returned half-formed, and a repeat of an id already seen on this page is dropped too.'),
   event_url: z.string().describe('https://www.linkedin.com/events/{event_ln_id}/ , composed from the id, so it is stable and free of tracking parameters.'),
   title: z.string().describe('Event title. A card whose title cannot be read is dropped, so this is never null.'),
   date_text: z.string().nullable().describe('The date line as LinkedIn printed it ("Wed, Sep 16 - Fri, Sep 18", "Wed, Jul 29, 11:00 AM", "Jul 29, 2026"). Free text in the viewing account\'s own timezone, not a timestamp, and start and end are not split out.'),
   location_text: z.string().nullable().describe('Where it happens, as printed: "Online", "In person", "Hybrid" or a venue. When the card packs location and organizer into one bulleted line, this holds the left half only.'),
-  organizer: z.string().nullable().describe('The "By <name>" half of that same line, prefix stripped. null whenever the card printed no bullet, which is the common case, so null here means the card did not name an organizer rather than that the event has none.'),
+  organizer: z.string().nullable().describe('The "By <name>" half of that same line, prefix stripped. null whenever the card printed no bullet, which is the common case, so null here means the card did not name an organizer rather than that the event has none. Read off the English label: the page is opened in English (node 2026-12-01), so it fills on every account, and only a page LinkedIn still serves in another language, where the label stays glued to the name, reads null.'),
   description: z.string().nullable().describe('The card\'s blurb: the longest small-print line that is not the attendee counter. LinkedIn truncates it on the card, so it is a snippet, not the event description.'),
-  attendee_count: z.number().int().nullable().describe('Attendees, parsed out of attendees_text. 0 is a REAL value and means the card said "Be the first attendee"; null means no counter was read at all. Do not conflate the two. A compact counter is rounded on the way in ("2.3K attendees" becomes 2300), so a large number is an approximation.'),
+  attendee_count: z.number().int().nullable().describe('Attendees, parsed out of attendees_text. 0 is a REAL value and means the card said "Be the first attendee", read on the English page the search opens (node 2026-12-01), so on every account (only a page LinkedIn still serves in another language keeps its zero state in attendees_text and reads null here); null means no number was read. Do not conflate the two. A compact counter is rounded on the way in ("2.3K attendees" becomes 2300), so a large number is an approximation.'),
   attendees_text: z.string().nullable().describe('The counter exactly as printed ("4 attendees", "2.3K attendees", "Be the first attendee"). Read this whenever the rounding in attendee_count would matter.'),
   thumbnail_url: z.string().nullable().describe('Event cover image, widest rendition available. Best effort: a card renders several images and the most repeated asset is taken as the cover.'),
   position: z.number().int().nullable().describe('The card\'s slot on THIS page, 0 based and page local, so it is not a rank across pages. Numbering happens before duplicate ids are dropped, which can leave gaps. The parser always fills it, so null means the key was missing from the wire row.'),
@@ -824,14 +832,13 @@ const LinkedinEventPreview = z.object({
 // /groups/{id} link; our surface spells every LinkedIn-side id *_ln_id), and
 // group_url is composed from that id rather than read off the page.
 //
-// 🛑 THE ENGLISH DEPENDENCY IS TOTAL HERE, worse than the jobs search and much
-// worse than events. The node parser reads the group NAME out of the card's own
-// English error toast ("Unable to join {NAME}. Please try again.") and falls back
-// to the join button label ("Join {NAME}"). A card whose name it cannot read is
-// DROPPED, so on a non-English executor every card is dropped, the page answers
-// zero rows with status success, and that is indistinguishable from the end of
-// the feed. Jobs and events degrade field by field there; groups returns nothing.
-// privacy and the member counter are read off English copy too.
+// The node parser reads the group NAME off the card's title line and the member
+// counter off the line that opens the members row, by their place in the card
+// rather than English copy (node 2026-11-30), so rows and fields come back on any
+// interface language. A card whose name it cannot read is DROPPED. privacy alone
+// is still read off English copy ("Public Group" / "Private Group"); the plugin
+// opens the results page with `_l=en_US` (node 2026-12-01), so it fills on every
+// account and is null only on a page LinkedIn still serves in another language.
 //
 // There is NO commercial_use_limit_hit on this vertical: the wire carries no
 // wasStrike (the groups screen has no people-search paywall upsell), so the
@@ -840,14 +847,14 @@ const LinkedinEventPreview = z.object({
 const LinkedinGroupPreview = z.object({
   group_ln_id: z.string().describe('LinkedIn\'s numeric group id, the only stable identity a group row carries. A card whose id cannot be read is dropped rather than returned half-formed, and a repeat of an id already seen on this page is dropped too.'),
   group_url: z.string().describe('https://www.linkedin.com/groups/{group_ln_id}/ , composed from the id, so it is stable and free of tracking parameters.'),
-  name: z.string().describe('Group name. A card whose name cannot be read is dropped, so this is never null, which is exactly why a non-English executor returns an empty page instead of nameless rows.'),
+  name: z.string().describe('Group name. A card whose name cannot be read is dropped, so this is never null.'),
   // Deliberately a string and not a z.enum: the backend mapper passes the wire
   // label straight through (no PHP enum backs it), so a closed Zod enum here
   // would promise a guarantee nothing enforces.
-  privacy: z.string().nullable().describe('"Public" or "Private", LinkedIn\'s own casing, read from the card\'s "Public Group" / "Private Group" label. English-only, so it goes null on any other interface language rather than guessing.'),
+  privacy: z.string().nullable().describe('"Public" or "Private", LinkedIn\'s own casing, read from the card\'s "Public Group" / "Private Group" label. The page is opened in English (node 2026-12-01), so it fills on every account; on a page LinkedIn still serves in another language it goes null rather than guessing.'),
   member_count: z.number().int().nullable().describe('Members, parsed out of members_text. 0 is a REAL value; null means no counter was read at all. Do not conflate the two, and do not test for falsiness.'),
   members_text: z.string().nullable().describe('The counter exactly as LinkedIn printed it ("1,204 members").'),
-  description: z.string().nullable().describe('Best-effort blurb, ASSEMBLED rather than read: LinkedIn splits the text into several chunks, so the parser collects the human-looking strings in the card and joins them. It can pick up unrelated card copy, so do not hang hard product logic on it.'),
+  description: z.string().nullable().describe('Best-effort blurb: the card\'s text after the members row, in order as printed, on any interface language. Only an English card with no members row falls back to joining its human-looking strings, which can pick up unrelated card copy, so do not hang hard product logic on it.'),
   logo_url: z.string().nullable().describe('Group logo, widest rendition available. Best effort: the card renders several images and the most repeated asset is taken as the logo, so cross-card bleed is possible.'),
   position: z.number().int().nullable().describe('The card\'s slot on THIS page, 0 based and page local, so it is not a rank across pages. Numbering happens before duplicate ids are dropped, which can leave gaps. The parser always fills it, so null means the key was missing from the wire row.'),
 }).passthrough();
@@ -862,18 +869,21 @@ const LinkedinGroupPreview = z.object({
 // The parser DROPS a card whose slug or whose title it cannot read, so those two
 // plus the composed URL are the only fields that are never null.
 //
-// 🛑 THE ENGLISH DEPENDENCY IS TOTAL, the groups failure mode again: the title
-// is lifted out of the English button template "Save the course <TITLE>" (or
-// "Unsave the course <TITLE>"), so on a non-English executor every card is
-// dropped, the page answers zero rows with status success, and that is
-// indistinguishable from the end of the feed. Author, duration, release line and
-// the viewer counter are read off English copy too.
+// The title is the card's one bold text, and the author, the release line and
+// the viewer counter are read by their slots in the card rather than English copy
+// (node 2026-11-30), so rows and fields come back on any interface language.
+// duration_text alone is read from LinkedIn's English accessible form ("6 hours
+// and 14 minutes"); the plugin opens the results page with `_l=en_US` (node
+// 2026-12-01), so it fills on every account and is null only on a page LinkedIn
+// still serves in another language, where the author and the release line are
+// found only on a card that prints the short duration ("6h 14m"), as every card
+// seen on 2026-11-30 did.
 const LinkedinCoursePreview = z.object({
   course_slug: z.string().describe('The /learning/{slug} path segment, and the ONLY identity a course row carries: this vertical has no numeric id anywhere on the wire. A card whose slug cannot be read is dropped rather than returned half-formed, and a repeat of a slug already seen on this page is dropped too.'),
   course_url: z.string().describe('https://www.linkedin.com/learning/{course_slug}/ , composed from the slug, so it is stable and free of tracking parameters.'),
-  title: z.string().describe('Course title, read out of the English "Save the course <TITLE>" button label. A card whose title cannot be read is dropped, so this is never null, which is exactly why a non-English executor returns an empty page instead of untitled rows.'),
+  title: z.string().describe('Course title, read off the card\'s single bold text run. A card whose title cannot be read is dropped, so this is never null.'),
   author: z.string().nullable().describe('The instructor, from the card\'s "By: <name>" line with the prefix stripped. A bare NAME: no member id, no vanity slug, so joining an instructor back to a LinkedIn profile needs a second search.'),
-  duration_text: z.string().nullable().describe('Course length, NORMALISED rather than quoted: the parser reads LinkedIn\'s accessible form ("6 hours and 14 minutes", "1 day and 10 hours"), folds days into hours and re-prints it compactly ("34h 10m", "45m"). It is not the string on the card and not a number of minutes, so parse it if you need arithmetic.'),
+  duration_text: z.string().nullable().describe('Course length, NORMALISED rather than quoted: the parser reads LinkedIn\'s accessible form ("6 hours and 14 minutes", "1 day and 10 hours"), folds days into hours and re-prints it compactly ("34h 10m", "45m"). It is not the string on the card and not a number of minutes, so parse it if you need arithmetic. That form is English, read on the English page the search opens (node 2026-12-01), so it fills on every account; null on a page LinkedIn still serves in another language.'),
   released_text: z.string().nullable().describe('The release line VERBATIM, prefix included ("Released Jan 2026"). Free text, not a date, and unlike author the "Released " prefix is deliberately not stripped.'),
   viewers_text: z.string().nullable().describe('The viewer counter exactly as printed ("12,345 viewers", "1.2M viewers"). Kept as text on purpose: LinkedIn rounds the compact form, so there is no honest integer to parse it into.'),
   thumbnail_url: z.string().nullable().describe('Course artwork, widest rendition available. Best effort: a card renders several images and the most repeated asset is taken as the thumbnail.'),
@@ -889,10 +899,10 @@ const LinkedinProductPreview = z.object({
   product_slug: z.string().describe('The /products/{slug} path segment, and the ONLY identity a product row carries: this wire has no numeric id anywhere. ⚠️ The node calls this field product_id; it is NOT an id and must never be sent as one into product_category or product_company. A card whose slug cannot be read is dropped, and a repeat of a slug already seen on this page is dropped too.'),
   product_url: z.string().describe('https://www.linkedin.com/products/{product_slug}/ , composed from the slug, so it is stable and free of tracking parameters. Pasting it back into this tool\'s url field is refused: it is one product\'s page, not a search.'),
   name: z.string().describe('Product name, read off the card\'s single bold text run rather than out of English copy, so it survives a non-English interface. A card without one is dropped, so this is never null.'),
-  category_text: z.string().nullable().describe('The category line as printed ("CRM Software"). ⚠️ Derived by elimination: it is the first small text run that is NOT the "By:" line, so on a non-English interface, where the By: test stops matching, this field can carry the COMPANY name instead. Unreliable rather than absent off English.'),
-  company: z.string().nullable().describe('The vendor, from the card\'s "By: <name>" line with the prefix stripped. A bare NAME: no organization id and no link, so it cannot be fed into product_company without a separate lookup. Null on a non-English interface.'),
-  tagline: z.string().nullable().describe('The product\'s one-line pitch. ⚠️ Picked as the longest remaining small-print run after the Top-Features and connections lines are excluded by their English prefixes. On a non-English interface both exclusions stop working, so this most often holds the TOP-FEATURES list (usually the longest run) and sometimes the connections line.'),
-  top_features: z.string().nullable().describe('The "Top Features:" line with the prefix stripped, a single comma-joined string rather than a list. Null when the card does not print one, and null on a non-English interface.'),
+  category_text: z.string().nullable().describe('The category line as printed ("CRM Software").'),
+  company: z.string().nullable().describe('The vendor, from the card\'s "By: <name>" line with the prefix stripped. A bare NAME: no organization id and no link, so it cannot be fed into product_company without a separate lookup.'),
+  tagline: z.string().nullable().describe('The product\'s one-line pitch, picked as the longest remaining small-print run after the connections line (found by its place, on any interface language) and the "Top Features:" line (English, as the search opens the page in English since node 2026-12-01) are excluded.'),
+  top_features: z.string().nullable().describe('The "Top Features:" line with the prefix stripped, a single comma-joined string rather than a list. Null when the card does not print one. Read off the English label: the page is opened in English (node 2026-12-01), so it fills on every account, and only a page LinkedIn still serves in another language reads null.'),
   connections_count: z.number().int().nullable().describe('How many of your connections can be asked about this product, parsed from the text below, so "1.2K" becomes 1200. ROUNDED, because the string it came from was: LinkedIn never printed an exact number.'),
   connections_text: z.string().nullable().describe('That same counter exactly as printed ("1.2K connections to ask about this product"). Kept alongside the number because the number is a rounding of it.'),
   logo_url: z.string().nullable().describe('Product artwork, widest rendition available. Best effort: a card renders several images and the most repeated asset is taken as the logo.'),
@@ -909,10 +919,10 @@ const LinkedinSchoolPreview = z.object({
   school_slug: z.string().describe('The /school/{slug} path segment, and the ONLY identity a school row carries. ⚠️ The node calls this field school_id; it is a vanity slug, NOT the numeric id param_id_lookup returns for type=school, and the two are unrelated. ⚠️ It can be URL-ENCODED (an apostrophe arrives as %27) because the parser never decodes it; pass it through as-is or school_url stops matching.'),
   school_url: z.string().describe('https://www.linkedin.com/school/{school_slug}/ , composed from the slug, so it is stable and free of tracking parameters. Pasting it back into this tool\'s url field is refused: it is one school\'s page, not a search.'),
   name: z.string().describe('School name, read off the card\'s single bold text run rather than out of English copy, so it survives a non-English interface. A card without one is dropped, so this is never null.'),
-  location_text: z.string().nullable().describe('The location line as printed ("Stanford, California"). Free text, never parsed into city / country. Positional rather than prefix-matched, so unlike the products category line it stays correct on a non-English interface; simply absent on schools that print none.'),
+  location_text: z.string().nullable().describe('The location line as printed ("Stanford, California"). Free text, never parsed into city / country. Positional rather than prefix-matched, so it stays correct on a non-English interface; simply absent on schools that print none.'),
   students_alumni_count: z.number().int().nullable().describe('How many students and alumni LinkedIn reports, parsed from the text below, so "448K" becomes 448000. ROUNDED, because the string it came from was: LinkedIn never printed an exact number. Not an employee count and not comparable to a company headcount.'),
-  students_alumni_text: z.string().nullable().describe('That same counter exactly as printed ("448K students and alumni on LinkedIn"). ⚠️ Read through the one English pattern on this card, so it goes null on a non-English interface, and see the description warning below.'),
-  description: z.string().nullable().describe('The school blurb. ⚠️ Picked as the longest small-print run once the students-and-alumni line is excluded by its English wording. On a non-English interface that exclusion stops working, so this field can silently hold the STUDENTS line instead of a description.'),
+  students_alumni_text: z.string().nullable().describe('That same counter exactly as printed ("448K students and alumni on LinkedIn").'),
+  description: z.string().nullable().describe('The school blurb, picked as the longest small-print run once the students-and-alumni line is excluded.'),
   logo_url: z.string().nullable().describe('School logo, widest rendition available. Best effort: a card renders several images and the most repeated asset is taken as the logo.'),
   position: z.number().int().nullable().describe('The card\'s slot on THIS page, 0 based and page local, so it is not a rank across pages. Numbering happens before dropped cards are removed, which can leave gaps.'),
 }).passthrough();
@@ -1207,7 +1217,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_jobs',
     description:
-      "One page of a LinkedIn JOB-POSTING search, addressed EITHER by `filters` (keywords is REQUIRED here, which no other engine on this surface demands) OR by a pasted /jobs/search-results/ `url`, which is the only way to hybrid or on-site work, several locations, a radius around one, verified jobs and the other facet segments LinkedIn ships: exactly one of the two. Rows are postings keyed by job_ln_id, with a tracking-free /jobs/view/ URL, title, hiring company, location plus workplace_type, listing age, the salary line as printed, and the Easy Apply / early-applicant / verified flags. Card text is read off an ENGLISH LinkedIn UI: an executor whose interface is another language returns zero rows and still reports success. Page on with has_more, never on paging.total.",
+      "One page of a LinkedIn JOB-POSTING search, addressed EITHER by `filters` (keywords is REQUIRED here, which no other engine on this surface demands) OR by a pasted /jobs/search-results/ `url`, which is the only way to hybrid or on-site work, several locations, a radius around one, verified jobs and the other facet segments LinkedIn ships: exactly one of the two. Rows are postings keyed by job_ln_id, with a tracking-free /jobs/view/ URL, title, hiring company, location plus workplace_type, listing age, the salary line as printed, and the Easy Apply / early-applicant / verified flags. Rows and fields come back on every account: the results page is opened in English (node 2026-12-01), so the card text is English, and a page LinkedIn still serves in another language reads too, its text as printed there. Page on with has_more, never on paging.total.",
     toolClass: 'typical',
     route: rt('search-jobs'),
     operation: 'action',
@@ -1230,7 +1240,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_events',
     description:
-      "One page of a LinkedIn EVENT search. `filters` carries keywords and NOTHING else (this engine has no location, date, type or organizer facet, and any other key is refused by name), so a pasted /search/results/events/ `url` is the only way to any facet the events screen itself offers: send exactly one of the two. Rows are events keyed by event_ln_id, with a tracking-free /events/ URL, title, the date and location lines as printed, the organizer when the card names one, the blurb, the attendee counter (0 is real, null is unread) and a cover image. The English dependency is PARTIAL: rows still come back on another interface language, but date_text and location_text can swap and organizer and attendee_count go null, silently. Page on with has_more, never on paging.total.",
+      "One page of a LinkedIn EVENT search. `filters` carries keywords and NOTHING else (this engine has no location, date, type or organizer facet, and any other key is refused by name), so a pasted /search/results/events/ `url` is the only way to any facet the events screen itself offers: send exactly one of the two. Rows are events keyed by event_ln_id, with a tracking-free /events/ URL, title, the date and location lines as printed, the organizer when the card names one, the blurb, the attendee counter (0 is real, null is unread) and a cover image. Rows and fields come back on any interface language, and since the results page is opened in English (node 2026-12-01) so do the two reads that need the English page, organizer and the zero-attendee state (attendee_count 0); only a page LinkedIn still serves in another language leaves them null. Page on with has_more, never on paging.total.",
     toolClass: 'typical',
     route: rt('search-events'),
     operation: 'action',
@@ -1253,7 +1263,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_groups',
     description:
-      "One page of a LinkedIn GROUP search, the fifth row kind on this surface. `filters` carries keywords and nothing else, exactly like the events search, so a pasted /search/results/groups/ `url` is the only way to anything the groups screen offers beyond a keyword: send exactly one of the two. Rows are groups keyed by group_ln_id, with a /groups/ URL, the name, Public or Private, the member counter both as printed and parsed (0 is real, null is unread), a best-effort blurb and a logo. WARNING, the English dependency is TOTAL, worse than the jobs search: the name is read out of English UI copy and a card whose name cannot be read is dropped, so a non-English executor returns ZERO rows and still reports success. Page on with has_more, never on paging.total.",
+      "One page of a LinkedIn GROUP search, the fifth row kind on this surface. `filters` carries keywords and nothing else, exactly like the events search, so a pasted /search/results/groups/ `url` is the only way to anything the groups screen offers beyond a keyword: send exactly one of the two. Rows are groups keyed by group_ln_id, with a /groups/ URL, the name, Public or Private, the member counter both as printed and parsed (0 is real, null is unread), a best-effort blurb and a logo. Rows and fields come back on any interface language, privacy included: it is read off the English \"Public Group\" / \"Private Group\" label, and the results page is opened in English (node 2026-12-01), so it fills on every account and is null only on a page LinkedIn still serves in another language. Page on with has_more, never on paging.total.",
     toolClass: 'typical',
     route: rt('search-groups'),
     operation: 'action',
@@ -1276,7 +1286,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_courses',
     description:
-      'One page of a LinkedIn LEARNING course search, the sixth row kind here: `filters` OR a pasted /search/results/learning/ `url` (that screen, NOT /courses/), exactly one of the two. filters is a REQUIRED keywords plus two closed vocabularies, difficulty and time_to_complete, whose snake_case values the NODE maps onto LinkedIn\'s own labels, so never send a label yourself; the screen\'s software and subject facets need the url form. Rows are courses keyed by course_slug (this wire has no numeric id), with a tracking-free /learning/ URL, title, instructor, a normalised duration, the release and viewer lines as printed, and artwork. WARNING, the English dependency is TOTAL, as on groups: the title is read out of the "Save the course X" button label and a card without a readable title is DROPPED, so a non-English executor returns ZERO rows at success. Page on has_more, never on paging.total.',
+      'One page of a LinkedIn LEARNING course search, the sixth row kind here: `filters` OR a pasted /search/results/learning/ `url` (that screen, NOT /courses/), exactly one of the two. filters is a REQUIRED keywords plus two closed vocabularies, difficulty and time_to_complete, whose snake_case values the NODE maps onto LinkedIn\'s own labels, so never send a label yourself; the screen\'s software and subject facets need the url form. Rows are courses keyed by course_slug (this wire has no numeric id), with a tracking-free /learning/ URL, title, instructor, a normalised duration, the release and viewer lines as printed, and artwork. Rows and fields come back on any interface language, duration_text included: it is read from LinkedIn\'s English accessible form, and the results page is opened in English (node 2026-12-01). Only a page LinkedIn still serves in another language reads it null, and there author and released_text also need the card\'s short duration ("6h 14m"). Page on has_more, never on paging.total.',
     toolClass: 'typical',
     route: rt('search-courses'),
     operation: 'action',
@@ -1299,7 +1309,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_products',
     description:
-      'One page of a LinkedIn PRODUCT search, the seventh row kind here: `filters` OR a pasted /search/results/products/ `url`, exactly one of the two. filters is a REQUIRED keywords plus a one-way free_version toggle and two arrays of digit-string ids that come from DIFFERENT places: product_category from param-id-lookup type=product_category, product_company from the ordinary organization id space. Nothing reconciles them, so a swapped id returns an empty page, not an error. Rows are product pages keyed by product_slug (the wire calls it product_id, but it is a slug and must never be sent back as an id), with a tracking-free /products/ URL, name, vendor, tagline, top features and a connections counter. Unlike courses, a non-English executor still returns named rows here, but category_text and tagline can silently carry the WRONG text. Page on has_more, never on paging.total.',
+      'One page of a LinkedIn PRODUCT search, the seventh row kind here: `filters` OR a pasted /search/results/products/ `url`, exactly one of the two. filters is a REQUIRED keywords plus a one-way free_version toggle and two arrays of digit-string ids that come from DIFFERENT places: product_category from param-id-lookup type=product_category, product_company from the ordinary organization id space. Nothing reconciles them, so a swapped id returns an empty page, not an error. Rows are product pages keyed by product_slug (the wire calls it product_id, but it is a slug and must never be sent back as an id), with a tracking-free /products/ URL, name, vendor, tagline, top features and a connections counter. Rows and fields come back on any interface language, top_features included: it is read through its English "Top Features:" label, and the results page is opened in English (node 2026-12-01); only a page LinkedIn still serves in another language reads it null. Page on has_more, never on paging.total.',
     toolClass: 'typical',
     route: rt('search-products'),
     operation: 'action',
@@ -1322,7 +1332,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_schools',
     description:
-      'One page of a LinkedIn SCHOOL search, the eighth row kind here: `filters` OR a pasted /search/results/schools/ `url`, exactly one of the two. filters is a REQUIRED keywords and NOTHING else, the same one-member shape the events search has, so every facet the schools screen offers lives only in the url form. There is NO school-id filter: the ids param_id_lookup returns for type=school fit nothing here. Rows are school pages keyed by school_slug (the wire calls it school_id, it is a slug, it can be URL-encoded, and it is not that lookup id), with a tracking-free /school/ URL, name, location line, a students-and-alumni counter and a blurb. Names and slugs survive a non-English executor, but description can silently carry the students line. Page on has_more, never on paging.total.',
+      'One page of a LinkedIn SCHOOL search, the eighth row kind here: `filters` OR a pasted /search/results/schools/ `url`, exactly one of the two. filters is a REQUIRED keywords and NOTHING else, the same one-member shape the events search has, so every facet the schools screen offers lives only in the url form. There is NO school-id filter: the ids param_id_lookup returns for type=school fit nothing here. Rows are school pages keyed by school_slug (the wire calls it school_id, it is a slug, it can be URL-encoded, and it is not that lookup id), with a tracking-free /school/ URL, name, location line, a students-and-alumni counter and a blurb. Rows and fields come back on any interface language. Page on has_more, never on paging.total.',
     toolClass: 'typical',
     route: rt('search-schools'),
     operation: 'action',
