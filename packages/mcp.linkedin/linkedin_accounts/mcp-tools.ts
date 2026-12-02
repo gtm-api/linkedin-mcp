@@ -723,6 +723,43 @@ const SyncTrackInterval = (track: keyof typeof SYNC_TRACKS) => z.object({
     .describe(`Minutes between two ${track} syncs: ${SYNC_TRACKS[track].floor} or more (${SYNC_TRACKS[track].default} when the track is left out).`),
 });
 
+// The first sync of an account, the block every surface reads: the `initial_sync`
+// include of search and get (told in prose on LinkedinAccountInclude), and typed
+// here for reset-sync's answer, which carries it because a reset opens the first
+// sync again. The backend builds both from one service, so they read the same.
+// `state` is a described string, not an enum: the backend keeps the three words
+// as constants (LinkedinAccountInitialSyncService), so no PHP enum pins a list.
+const LinkedinAccountInitialSync = z.object({
+  state: z.string()
+    .describe('syncing = reads are going out. waiting_for_reads = the sync is paced and goes on by itself at resumes_at. waiting_for_browser = start the browser or sign in again, nothing moves until then.'),
+  conversations_synced: z.number().int().nonnegative()
+    .describe('Threads the sync has saved so far.'),
+  resumes_at: z.string().nullable()
+    .describe('ISO 8601: when the reads open again (waiting_for_reads), else null.'),
+  estimated_completion_at: z.string().nullable()
+    .describe('ISO 8601: about when the sync is through and sending opens. Null in the first minutes and while the browser is down.'),
+  estimated_days_left: z.number().int().nonnegative().nullable()
+    .describe("How many more times the day's reads open before that; 0 = today."),
+});
+
+const LinkedinAccountResetSyncResult = z.object({
+  reset_types: z.array(z.string())
+    .describe('The tracks that were reset.'),
+  enqueued_at: z.string(),
+  initial_sync: LinkedinAccountInitialSync.nullable()
+    .describe('The first sync the reset opened: its state and about when it is through. Nothing is sent from the account until then.'),
+});
+
+// One ref per reset track. It promises no time of its own: until 2026-12-02 each
+// carried a flat 90 to 180 seconds, and a large inbox takes a day of the account's
+// reads or more. The estimate is the account's, or null.
+const LinkedinAccountResetSyncPendingRef = z.object({
+  activity_log_sid: z.string(),
+  expected_completion_seconds: z.number().int().nonnegative().nullable()
+    .describe("Seconds until the account's sync should be through, the moment result.initial_sync.estimated_completion_at names; null while that is not known yet. The same on every ref: sending opens when the whole sync finishes, not one track."),
+  webhook_events: z.array(z.string()),
+}).passthrough();
+
 const base = {
   service: 'linkedin',
   entity: 'linkedin_accounts',
@@ -1656,8 +1693,11 @@ export const linkedinAccountsTools: ToolDefinition[] = [
   {
     ...base,
     name: 'reset_linkedin_account_sync',
+    // The first 160 characters are all a lite tool listing shows, so the cost comes
+    // first (2026-12-02): an agent that resets an account has to read that the
+    // account stops sending, and for about how long, before it calls.
     description:
-      'Reset one or more sync tracks for the account and re-run them from scratch. ASYNC: returns pending refs to poll; DESTRUCTIVE: discards sync cursors.',
+      "Reset sync tracks of an account. Nothing is sent from the account until the re-read finishes: minutes for a small inbox, a day or more for a large one. It deletes the stored rows of each track and reads them again from zero within the account's daily read budget, going on the next day when a day's reads are used. ASYNC: result.initial_sync carries the sync's state and estimated end; then wait for the linkedin-accounts.initial-sync-done webhook or read the account with include initial_sync.",
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/reset-sync', sidParam: 'sid' },
     operation: 'action',
@@ -1678,7 +1718,9 @@ export const linkedinAccountsTools: ToolDefinition[] = [
       ])).min(1).describe('Sync tracks to reset (LinkedinAccountResetSyncTypeEnum values).'),
       ...usageMetaField,
     }),
-    outputSchema: McpAsyncActionResponse(LinkedinAccount),
+    outputSchema: McpAsyncActionResponse(LinkedinAccount, LinkedinAccountResetSyncResult).extend({
+      pending: z.array(LinkedinAccountResetSyncPendingRef),
+    }),
     annotations: { title: 'Reset account sync', ...DANGER },
   },
   {
