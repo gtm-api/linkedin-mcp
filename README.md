@@ -10,11 +10,36 @@ A managed LinkedIn MCP server from gtm-api.com: it gives an AI agent one endpoin
 
 This repository holds the public interface: what the server exposes, how to connect a client, and how the safety layer works.
 
+## Install in one line
+
+In Claude Code:
+
+```bash
+claude mcp add --transport http gtm-api https://mcp.gtm-api.com/mcp
+```
+
+Any other MCP client takes the same URL, `https://mcp.gtm-api.com/mcp`, as a remote server, and a client that can only spawn a command runs `npx -y @gtm-api/linkedin-mcp`. There is no key to paste: the first call opens a consent page in your browser, where you sign in to [app.gtm-api.com](https://app.gtm-api.com/signup) (forever free plan, no card) and pick the workspace the agent acts in. Every client, step by step: [Quickstart](#quickstart).
+
 ## What is a LinkedIn MCP server?
 
 A LinkedIn MCP server exposes LinkedIn actions as Model Context Protocol tools, so an AI agent calls them directly, the way a person would click through the UI. LinkedIn publishes no [official API](https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access) for invitations, member messages or open profile search, so a LinkedIn MCP server works through an account you own rather than through [LinkedIn's developer platform](https://developer.linkedin.com/).
 
 Two shapes exist today. **Cookie-driven open-source servers** run a browser session with your own cookie and no pacing. **Managed servers** run each account in isolated infrastructure with limits enforced before every action. Of the two, gtm-api.com is the second kind.
+
+## Your own session vs managed accounts
+
+Cookie-driven servers such as [`stickerdaniel/linkedin-mcp-server`](https://github.com/stickerdaniel/linkedin-mcp-server) run a browser session with your own LinkedIn cookie and leave pacing to you: the project's README documents the cookie login flow and lists no rate limiting. [Apify](https://apify.com/)'s LinkedIn actors are a different shape, hosted scrapers priced per result and focused on pulling data out.
+
+| | Managed accounts (gtm-api) | Your own session (cookie-driven open source) |
+|---|---|---|
+| Account model | Owned, warmed, isolated | Your live cookie session |
+| Safety layer | Anti-detect browser, dedicated proxy, limits | Not built in |
+| Limit enforcement | Server side, before every action | You build it |
+| Sends (connect, message, InMail) | Yes, with preview then confirm | Partial or none |
+| Published restriction figure | Under 1% of 20,000+ accounts ever restricted | Not published |
+| Support | Managed | Community |
+| Price | From $10 per connected account per month, forever free plan | Free, run it yourself |
+| Self-hosted, auditable code | No, managed service | Yes |
 
 ## Which clients it works with
 
@@ -179,21 +204,6 @@ Safety is enforced by the server itself, under every tool call. Six mechanisms:
 - **Preview then confirm.** A single write to LinkedIn (a message, an invitation, a post, a reaction) returns a preview and a short-lived token bound to the tool, the exact arguments and the workspace, and it runs only when a second call brings that token back. A bulk run is previewed once as a plan, and leads added to it later run on that approval.
 
 20,000+ LinkedIn accounts run on this stack, and under 1% of them have ever been restricted. The safety layer in detail: [gtm-api.com/safe-linkedin-automation](https://gtm-api.com/safe-linkedin-automation/).
-
-## How it compares to open-source LinkedIn MCP servers
-
-Cookie-driven servers such as [`stickerdaniel/linkedin-mcp-server`](https://github.com/stickerdaniel/linkedin-mcp-server) run a browser session with your own LinkedIn cookie and leave pacing to you: the project's README documents the cookie login flow and lists no rate limiting. [Apify](https://apify.com/)'s LinkedIn actors are a different shape, hosted scrapers priced per result and focused on pulling data out.
-
-| | gtm-api (managed) | Cookie-driven open source |
-|---|---|---|
-| Account model | Owned, warmed, isolated | Your live cookie session |
-| Safety layer | Anti-detect browser, dedicated proxy, limits | Not built in |
-| Limit enforcement | Server side, before every action | You build it |
-| Sends (connect, message, InMail) | Yes, with preview then confirm | Partial or none |
-| Published restriction figure | Under 1% of 20,000+ accounts ever restricted | Not published |
-| Support | Managed | Community |
-| Price | From $39 per connected account per month, $10 at volume | Free, run it yourself |
-| Self-hosted, auditable code | No, managed service | Yes |
 
 ## Pricing
 
