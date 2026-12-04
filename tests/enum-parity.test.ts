@@ -142,7 +142,7 @@ const SERVICES: { name: string; packages: ToolPackage[]; oracle: Oracle }[] = [
 // field it narrows. `enumClass` is the FQCN's last segment. Every entry states
 // why the name convention cannot reach it, because an unexplained entry here is
 // indistinguishable from a wrong one.
-type BridgeEntry = { service: string; entity: string; at: string; enumClass: string };
+type BridgeEntry = { service: string; entity: string; tool?: string; at: string; enumClass: string };
 
 const MANUAL_BRIDGE: BridgeEntry[] = [
   // AccessIdentityValue is shared by every entity in every service, and its PHP
@@ -153,6 +153,8 @@ const MANUAL_BRIDGE: BridgeEntry[] = [
   { service: '*', entity: '*', at: 'share_role', enumClass: 'HandoverRoleEnum' },
 
   // ── linkedin ──
+  // This action returns the target group's membership status. item.status is the account's lifecycle.
+  { service: 'linkedin', entity: 'linkedin_accounts', tool: 'request_join_linkedin_group', at: 'result.status', enumClass: 'LinkedinGroupMembershipStatusEnum' },
   // Messages carry the messenger axis but the enum is owned by the conversation
   // folder: one thread is LinkedIn or Sales Navigator, and every message in it
   // inherits that.
@@ -554,6 +556,7 @@ for (const service of SERVICES) {
           // B. Manual bridge, by full path, envelope-stripped path, bare field or path tail.
           const manual = bridge.find(
             (entry) => (entry.entity === tool.entity || entry.entity === '*')
+              && (!entry.tool || entry.tool === tool.name)
               && (entry.at === site.path || entry.at === stripped || entry.at === field || site.path.endsWith(`.${entry.at}`)),
           );
           if (manual) bridgeUsed.add(manual);

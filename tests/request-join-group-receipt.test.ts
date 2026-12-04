@@ -24,12 +24,13 @@ const envelope = {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('returns a confirmed group receipt unchanged', async () => {
-  const fetch = vi.fn().mockResolvedValue(Response.json(envelope));
+it.each(['requested', 'joined'])('returns the confirmed group status %s unchanged', async (status) => {
+  const receipt = { ...envelope, result: { ...envelope.result, status } };
+  const fetch = vi.fn().mockResolvedValue(Response.json(receipt));
   vi.stubGlobal('fetch', fetch);
   const result = await dispatch(ctx);
   expect(result.isError).toBeFalsy();
-  expect(result.structuredContent).toEqual(envelope);
+  expect(result.structuredContent).toEqual(receipt);
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 

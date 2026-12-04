@@ -652,7 +652,7 @@ const DANGER = { readOnlyHint: false, destructiveHint: true, idempotentHint: fal
 const requestJoinGroupOutcomeAdvice = 'Check the group in LinkedIn before repeating a call whose outcome is unknown.';
 const RequestJoinGroupResponse = McpActionResponse(LinkedinAccount, z.object({
   group_ln_id: z.string(),
-  status: z.literal('requested').describe('LinkedIn acknowledged the membership request for this group.'),
+  status: z.enum(['requested', 'joined']).describe('requested means approval is pending. joined means the account became a member immediately.'),
   activity_log: z.object({
     sid: z.string().min(1),
     action_type: z.literal('request_join_group'),
@@ -1634,7 +1634,7 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     ...base,
     mount: 'linkedin.network',
     name: 'request_join_linkedin_group',
-    description: 'Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. A requested result means LinkedIn received the request. Membership may still require approval. ' + requestJoinGroupOutcomeAdvice,
+    description: 'Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns requested when approval is pending or joined when the account becomes a member immediately. ' + requestJoinGroupOutcomeAdvice,
     writeReceipt: {
       advice: requestJoinGroupOutcomeAdvice,
       matches(envelope, args) {

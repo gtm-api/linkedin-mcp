@@ -10204,6 +10204,19 @@
                 }
             ]
         },
+        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\LinkedinAccount\\Enums\\LinkedinGroupMembershipStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Requested",
+                    "value": "requested"
+                },
+                {
+                    "name": "Joined",
+                    "value": "joined"
+                }
+            ]
+        },
         "Gtm\\Lib\\Common\\Microservices\\Linkedin\\LinkedinAutoScrapeRun\\Enums\\LinkedinAutoScrapeRunStatusEnum": {
             "backing": "string",
             "cases": [
