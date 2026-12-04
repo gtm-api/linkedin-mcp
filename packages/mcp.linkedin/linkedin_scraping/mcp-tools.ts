@@ -1096,6 +1096,7 @@ const rt = (path: string) => ({ service: 'linkedin' as const, method: 'POST' as 
 const PREFIX = {
   people: 'https://www.linkedin.com/search/results/people/',
   salesNavPeople: 'https://www.linkedin.com/sales/search/people',
+  salesNavLeadList: 'https://www.linkedin.com/sales/lists/people/',
   companies: 'https://www.linkedin.com/search/results/companies/',
   salesNavCompanies: 'https://www.linkedin.com/sales/search/company',
   serviceProviders: 'https://www.linkedin.com/search/results/services/',
@@ -1134,6 +1135,17 @@ const PREFIX = {
 const searchUrl = (prefix: string, note = '') => z.string().max(15000).startsWith(prefix).nullable().optional()
   .describe(`EXCLUSIVE with \`filters\`: send url OR filters, never both (422) and never neither (422). A search URL built in the LinkedIn UI, and the escape hatch for everything the filter vocabulary cannot express. MUST start with ${prefix} : a URL from another LinkedIn search screen is refused here and again by the backend (422 invalid_search_url), because running it would silently scrape the wrong thing.${note}`);
 
+// The Sales Navigator people search takes a second kind of link: a lead list's
+// (`/sales/lists/people/<id>`), which the node runs as the search filtered by
+// that list (salesLeadListSearchUrl in linkedin.api.sdk). Two shapes, so a
+// regex in place of `.startsWith()`: the search prefix as before, or the list
+// prefix with the list's numeric id, which is what the node takes and what the
+// backend mirrors (LinkedinScrapingSearchSalesNavPeopleRequest::urlPageRules()).
+const salesNavPeopleSearchUrl = z.string().max(15000)
+  .regex(/^https:\/\/www\.linkedin\.com\/sales\/(search\/people|lists\/people\/\d+([\/?#]|$))/)
+  .nullable().optional()
+  .describe(`EXCLUSIVE with \`filters\`: send url OR filters, never both (422) and never neither (422). A search URL built in the Sales Navigator UI, and the escape hatch for everything the filter vocabulary cannot express. MUST start with ${PREFIX.salesNavPeople} , or be the link of a lead list, ${PREFIX.salesNavLeadList}<id> : the list is read as the people search filtered by that list, the link's own page and sort are ignored (pass \`page\`), and the list has to be one the executor's seat can open. A URL from another LinkedIn screen is refused here and again by the backend (422 invalid_search_url).`);
+
 /** The `page` field, shared by the eleven page-numbered search verbs. */
 const pageField = (note = '') => z.number().int().min(1).max(100).optional()
   .describe(`LinkedIn page number, default 1; ONE page per call, so re-call with page + 1 while paging.has_more.${note}`);
@@ -1171,7 +1183,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_sales_nav_people',
     description:
-      'One page of a Sales Navigator people search: richer facets than the regular engine (seniority, function, tenure, headcount, company type), no commercial-use limit, SN URNs (sn_id) on the rows. Every row carries the lead\'s current position and company (with the numeric company_ln_id), region, degree, seniority, tenure, About text and Sales Navigator badges, read from the search page\'s own answer at no extra cost, and paging.total is LinkedIn\'s count of the search. Addressed EITHER by `filters`, which carry the COMPLETE SN facet vocabulary, OR by a pasted /sales/search/people `url`: exactly one of the two. Typeahead members take [{id, text, exclude}] values from scrape_linkedin_sales_nav_param_id_lookup; the static-enum members list their ids inline and need no lookup. Needs an SN-capable executor (a non-SN own account gets 422 sales_nav_required; the auto-pick filters to SN seats).',
+      'One page of a Sales Navigator people search: richer facets than the regular engine (seniority, function, tenure, headcount, company type), no commercial-use limit, SN URNs (sn_id) on the rows. Every row carries the lead\'s current position and company (with the numeric company_ln_id), region, degree, seniority, tenure, About text and Sales Navigator badges, read from the search page\'s own answer at no extra cost, and paging.total is LinkedIn\'s count of the search. Addressed EITHER by `filters`, which carry the COMPLETE SN facet vocabulary, OR by a pasted /sales/search/people `url` (a lead list link, /sales/lists/people/<id>, is taken too): exactly one of the two. Typeahead members take [{id, text, exclude}] values from scrape_linkedin_sales_nav_param_id_lookup; the static-enum members list their ids inline and need no lookup. Needs an SN-capable executor (a non-SN own account gets 422 sales_nav_required; the auto-pick filters to SN seats).',
     toolClass: 'typical',
     route: rt('search-sales-nav-people'),
     operation: 'action',
@@ -1182,7 +1194,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     scheduleRequired: false,
     inputSchema: z.object({
       ...requestBase,
-      url: searchUrl(PREFIX.salesNavPeople),
+      url: salesNavPeopleSearchUrl,
       filters: SalesNavPeopleSearchFilters.nullable().optional(),
       page: pageField(),
       ...usageMetaField,

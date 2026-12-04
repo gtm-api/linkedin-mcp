@@ -27228,7 +27228,8 @@
                         "nullable",
                         "string",
                         "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinSearchUrlRule",
-                        "starts_with:https://www.linkedin.com/sales/search/people"
+                        "starts_with:https://www.linkedin.com/sales/search/people,https://www.linkedin.com/sales/lists/people/",
+                        "not_regex:#^https://www\\.linkedin\\.com/sales/lists/people/(?!\\d+(?![^/?\\#]))#"
                     ],
                     "required": false,
                     "nullable": true,
@@ -58659,7 +58660,8 @@
                         "nullable",
                         "string",
                         "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinSearchUrlRule",
-                        "starts_with:https://www.linkedin.com/sales/search/people"
+                        "starts_with:https://www.linkedin.com/sales/search/people,https://www.linkedin.com/sales/lists/people/",
+                        "not_regex:#^https://www\\.linkedin\\.com/sales/lists/people/(?!\\d+(?![^/?\\#]))#"
                     ],
                     "required": false,
                     "nullable": true,
