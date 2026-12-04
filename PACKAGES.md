@@ -3,7 +3,7 @@
 The registry holds one `mcp.{service}/{entity}` package per entity; a **mount** groups several of
 them behind one URL and is the thing that carries a tool budget. The default budget is **25 tools**;
 a mount may declare its own `maxTools`, and two do today (`/mcp/linkedin/accounts`, 29, and
-`/mcp/linkedin/messaging`, 28).
+`/mcp/linkedin/messaging`, 29).
 Tool authoring reads this file to place a new tool, `apps/worker/src/mounts.config.ts` declares
 the mounts, and the coverage gate tracks progress toward full coverage.
 
@@ -25,7 +25,7 @@ still calls. Two of gtm's own joined them on 2026-11-12, the email-boxes `previe
 section says which and why), 36 in all. So a row below reads **defined (served)** where the two differ,
 and a mount's count is what it serves.
 
-## mcp.linkedin: 12 mounts / 200 tools
+## mcp.linkedin: 12 mounts / 202 tools
 
 > 2026-07-24 service split: `linkedin-tracked-posts` / `-comments` / `-engagements` / `-searches` /
 > `-search-results` left this backend for `gs.service.signals`, and the outbound authoring verbs
@@ -38,7 +38,7 @@ and a mount's count is what it serves.
 |---|---|---|---|---|
 | accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of its 33: the explicit-skill endorse pair rides on content, the four Recruiter self reads on recruiter, the event invitation batch on network), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
 | account_monitor | `/mcp/linkedin/account-monitor` | linkedin_account_snapshots (1), linkedin_benchmarks (1), linkedin_account_quota_hits (1), linkedin_account_block_log (1), linkedin_account_activity_log (2), linkedin_account_sync_runs (3) | 9 | ✅ |
-| messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of its 16), linkedin_messages (14 of its 16): the four Recruiter messenger verbs ride on recruiter | 28 | ✅ (budget **28**, at cap) |
+| messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of its 16), linkedin_messages (15 of its 17): the four Recruiter messenger verbs ride on recruiter | 29 | ✅ (budget **29**, at cap) |
 | recruiter | `/mcp/linkedin/recruiter` | the LinkedIn Recruiter messenger (the third `messenger_type`, 2026-09-03), mounted by tool selector: 4 from linkedin_accounts (get-my-recruiter-seat, get-my-hiring-projects, get-my-recruiter-contracts, select-recruiter-contract) + 2 from linkedin_conversations (sync-my-recruiter-conversations, get-my-latest-recruiter) + 3 from linkedin_messages (get-my-latest-recruiter, send-recruiter, and check-sent, which is served on messaging too). Stored recruiter rows stay searchable on messaging (filter.messenger_type = recruiter) | 9 | ✅ |
 | network | `/mcp/linkedin/network` | linkedin_connections (6), linkedin_connection_requests (7), linkedin_connection_invitations (6), linkedin_followers (3) + 1 from linkedin_accounts (invite-to-event, 2026-10-08: up to 25 connections invited to an event in one batch, gated with the invitation verbs) | 23 | ✅ |
 | content | `/mcp/linkedin/content` | linkedin_posting (18: create-post, repost, comment, react, delete-post, delete-comment, unreact, get-scheduled-posts, delete-scheduled-post, check-sent, create-article, update-article, publish-article, get-articles, get-article, delete-article, get-newsletters, get-administered-companies) + 2 from linkedin_accounts (endorse-skill-by-id, unendorse-skill: the accounts mount is at cap, and they are engagement writes) | 20 | ✅ |
@@ -73,10 +73,10 @@ parent. Neither existing candidate was honest:
 It sits at **13 / 25**, which leaves room for the surface to grow (the research defers a
 pool-executor mode and a v2 signals consumer) without another budget conversation.
 
-⚠️ `/mcp/linkedin/messaging` is one of the two mounts off the default budget: **28 / 28**, raised from 25 on
-2026-07-27 (Eugene); `check_linkedin_message_sent` (2026-10-05, one key, one send) took its last slot. The 28 is a product decision, not a test fix. The inbox is a single job to a
-client (find the thread, read it, answer it), so the alternative - splitting `linkedin_conversations`
-from `linkedin_messages` onto two URLs - would make a client mount twice to do one thing.
+`/mcp/linkedin/messaging` has 29 slots. The company-page opener joined the existing
+conversation and message tools on 2026-12-04 so a caller can open a page conversation
+and continue it on the same mount.
+
 2026-09-16 - `media_uploads` was built in this package set next to `linkedin_posting` and moved to
 `mcp.id` the same day (see the id section): uploading a file is a platform primitive, not a LinkedIn
 one. content is back at 10 of 25, linkedin at 177; create-post keeps its `url` arm.
@@ -385,12 +385,9 @@ than answering from stale local data (Eugene, 2026-08-14).
 
 ## Facade
 
-`/mcp`: `facade: 'toolsets'` (3 meta-tools) over all five services, **345 tools served**
-(linkedin 201 + id 56 + orchestration 20 + email 66 + support 2) of 382 defined: the 37 REST-only
-definitions (surface api) are in no toolset, and `call_tool` refuses them by name. Read off the
-registry on 2026-11-27, with the connect links: the linkedin 201 counts
-`enrich_linkedin_person_standard_profile` of the same day, which the linkedin section above does
-not count yet.
+`/mcp` exposes three facade tools over five services. Its catalog serves 346 tools
+(LinkedIn 202, ID 56, orchestration 20, email 66 and support 2). The other 37
+definitions are available through REST.
 
 The support row used to be left out of the facade's selectors, with the note that "support is not a
 service". That was wrong twice over. `support` is a `ServiceId` like the other three, and the
@@ -405,8 +402,8 @@ facade's declared set equals the registry, which is what stops that number drift
 running on a local handler over the docs index instead of a backend service is a dispatch detail
 (`localHandler`), not a reason to hide it from the one endpoint that is meant to be the whole platform.
 
-Totals: **67 registry packages / 382 tools defined, 345 served**, over **23 mounts + 1 facade**. By
-service: linkedin 201 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
+Totals: **67 registry packages / 383 tools defined, 346 served**, over **23 mounts + 1 facade**. By
+service: linkedin 202 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
 served (4), email 70 defined and 66 served (16), support 2 (1). Every number in this file is read off
 the built registry (`buildRegistry` over the five barrels, then `resolveMounts` over `MOUNTS`); the per-mount ones are the headroom table
 `tests/worker-boot.test.ts` prints on a green run, so re-run it rather than editing a count by hand.

@@ -51,6 +51,8 @@ const LinkedinConversation = z.object({
   // Denormalized attendee list (JSON [ro]); NULL for group/system threads never populated.
   // Each participant field is documented optional; kept nullable+optional for live JSON.
   participants: z.array(z.object({
+    company_ln_id: z.string().optional().describe('Numeric company page ID when the participant is a page mailbox.'),
+    participant_type: z.string().optional().describe('LinkedIn participant kind for a display-only counterpart, such as custom or organization.'),
     ln_member_id: z.string().nullable().optional(),
     ln_id: z.string().nullable().optional(),
     sn_id: z.string().nullable().optional(),

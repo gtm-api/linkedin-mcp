@@ -139,26 +139,15 @@ export const MOUNTS: MountConfig[] = [
     selectors: [
       p('linkedin_conversations'),
       p('linkedin_messages'),
-      // The Recruiter (talent) messenger's four verbs (2026-09-03) are declared
-      // in these two packages (the recruiter inbox is the third messenger_type
-      // of the same conversations / messages tables) but RIDE ON
-      // /mcp/linkedin/recruiter: this mount sat at 27 of its signed 28, and the
-      // recruiting inbox is one job to an agent, so the six recruiter tools
-      // mount together. Stored recruiter rows are still reachable here through
-      // search_linkedin_conversations / search_linkedin_messages
-      // (filter.messenger_type = 'recruiter'). check_linkedin_message_sent
-      // (2026-10-05, one key, one send) took the last slot: 28 of 28. A tool
-      // this mount needs next moves something out or asks for a raise.
+      // Recruiter writes and live reads run on the recruiter mount. Stored
+      // Recruiter rows are also available through conversation and message search here.
       { kind: 'exclude', name: 'sync_my_recruiter_conversations' },
       { kind: 'exclude', name: 'get_my_latest_linkedin_conversations_recruiter' },
       { kind: 'exclude', name: 'get_my_latest_linkedin_messages_recruiter' },
       { kind: 'exclude', name: 'send_linkedin_recruiter_message' },
     ],
-    // 28, not the default 25: the inbox is one job to an LLM (find the thread,
-    // read it, answer it), so splitting conversations from messages would make
-    // the client mount two URLs to do one thing. Eugene raised the budget for
-    // this mount alone on 2026-07-27; every other mount stays at 25.
-    maxTools: 28,
+    // Keep the page opener on the same mount as the follow-up send.
+    maxTools: 29,
     facade: 'none',
   },
   {

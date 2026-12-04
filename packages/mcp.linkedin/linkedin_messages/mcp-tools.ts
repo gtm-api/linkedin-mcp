@@ -1,7 +1,7 @@
 // Entity: LinkedIn Message (gtm.service.linkedin)
 // Source of truth: product/research/gtm.service.linkedin/entities/linkedin_messages.md
 // Format: registry v2, where each tool carries route metadata so the generic
-// dispatcher can drive it. 16 tools (the linkedin-messages route group); they
+// dispatcher can drive it. The tools in the linkedin-messages route group
 // share the /mcp/linkedin/messaging mount with linkedin-conversations, except
 // the two Recruiter verbs, which ride on /mcp/linkedin/recruiter (check-sent is
 // mounted there too, see apps/worker/src/mounts.config.ts).
@@ -434,7 +434,7 @@ export const linkedinMessagesTools: ToolDefinition[] = [
     ...base,
     name: 'send_linkedin_message',
     description:
-      'Send one outbound regular LinkedIn DM on the basic messenger (outward action). Reply to an existing thread via linkedin_conversation_sid, or open a new thread to a 1st-degree connection via ln_id / sn_id or by public_identifier (slug or linkedin.com/in/ URL). Quote a message of the thread via reply_to_linkedin_message_sid. Guards run first: send_messages daily cap, 8000-char body cap, block guard (422 target_blocked, no browser call), connection guard, attachment https:// reachability, basic-messenger surface guard. Fire-on-success: a row only on terminal success. '
+      'Send a LinkedIn DM. Reply to a member or company thread via linkedin_conversation_sid, or open a new thread to a 1st-degree connection via ln_id / sn_id or by public_identifier (slug or linkedin.com/in/ URL). Quote a message of the thread via reply_to_linkedin_message_sid. Guards run first: send_messages daily cap, 8000-char body cap, block guard (422 target_blocked, no browser call), connection guard, attachment https:// reachability, basic-messenger surface guard. Fire-on-success: a row only on terminal success. '
       + sendOnce('place (the thread, else the person)')
       + ' When NOT: InMail to a non-connection → send_linkedin_inmail; voice note → send_linkedin_voice_message; Sales Navigator thread → send_linkedin_sales_nav_message; the connection note lives on linkedin-connection-requests. Bulk: loop client-side within the daily cap.',
     toolClass: 'complex',
@@ -696,6 +696,35 @@ export const linkedinMessagesTools: ToolDefinition[] = [
     }),
     outputSchema: McpActionResponse(z.null(), AttachmentPayload),
     annotations: { title: 'Download Sales Navigator attachment', ...RO },
+  },
+  {
+    ...base,
+    name: 'start_linkedin_company_conversation',
+    description:
+      'Send an opening text message to a LinkedIn company page from a member account. The page must accept messages and offer the chosen topic. Continue the conversation with send_linkedin_message using item.linkedin_conversation_sid from the response. '
+      + sendOnce('company page'),
+    toolClass: 'complex',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/start-company' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'send_messages',
+    sentCheck: { tool: 'check_linkedin_message_sent' },
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({
+      linkedin_account_sid: ACCOUNT_SID,
+      company_ln_id: z.string().min(1).max(2048).describe('Company page ID, company URN, or a company URL or slug whose ID is known.'),
+      topic_id: z.string().regex(/^[0-9]+$/).optional().describe('Topic offered by the page. Omit for Other (7). Examples include Service request (1), Request a demo (2), Support (3), and Careers (6).'),
+      text: z.string().min(1).max(8000).describe('Opening message text.'),
+      client_reference: sendKey('the company page'),
+      confirmed_not_sent: CONFIRMED_NOT_SENT,
+      confirmed_sent: CONFIRMED_SENT,
+      ...usageMetaField,
+    }),
+    outputSchema: McpActionResponse(LinkedinMessage),
+    annotations: { title: 'Start a company conversation', ...DANGER },
   },
   {
     ...base,
