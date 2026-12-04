@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { mountToolNames } from './e2e/registry';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { dispatch, type DispatchContext } from '@gtm/mcp-runtime';
 
@@ -54,4 +55,32 @@ it('requires a receipt for the same account and group, including after a gateway
     expect(result.content[0].text).not.toMatch(/retry shortly|a retry may help/i);
     expect(fetch).toHaveBeenCalledTimes(1);
   }
+});
+
+const leave = linkedinPackages.flatMap(pkg => pkg.tools).find(t => t.name === 'leave_linkedin_group')!;
+const left = {
+  ...envelope, action: 'leave-group',
+  result: { status: 'left', group_ln_id: args.group_ln_id, activity_log: { sid: 'log', status: 'success', action_type: 'leave_group' } },
+};
+
+it('returns a confirmed leave receipt and treats unrelated or lost receipts as unknown', async () => {
+  for (const body of [left, envelope, { ...left, item: { sid: 'another-account' } },
+    { ...left, result: { ...left.result, group_ln_id: '123' } },
+    { ...left, result: { ...left.result, status: 'joined' } }, null]) {
+    const fetch = vi.fn().mockResolvedValue(body ? Response.json(body) : new Response(null, { status: 504 }));
+    vi.stubGlobal('fetch', fetch);
+    const result = await dispatch({ ...ctx, tool: leave, scope: { ...ctx.scope, mountPath: '/mcp/linkedin/groups' } });
+    if (body === left) expect(result.structuredContent).toEqual(left);
+    else {
+      expect(result.isError).toBe(true);
+      expect(result.content[0].text).toContain('Check the group in LinkedIn');
+    }
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }
+});
+
+it('serves both group actions on groups and keeps the existing join tool on network', () => {
+  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['leave_linkedin_group', 'request_join_linkedin_group']);
+  expect(mountToolNames('/mcp/linkedin/network')).toContain('request_join_linkedin_group');
+  expect(mountToolNames('/mcp/linkedin/network')).not.toContain('leave_linkedin_group');
 });

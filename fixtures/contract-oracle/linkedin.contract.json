@@ -8599,6 +8599,10 @@
                     "value": "request_join_group"
                 },
                 {
+                    "name": "LeaveGroup",
+                    "value": "leave_group"
+                },
+                {
                     "name": "EndorseSkills",
                     "value": "endorse_skills"
                 },
@@ -33067,6 +33071,47 @@
         },
         {
             "method": "POST",
+            "uri": "api/linkedin-accounts/{sid}/leave-group",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "leaveGroup",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_connections",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountGroupMembershipRequest",
+            "rules": [
+                {
+                    "field": "group_ln_id",
+                    "rules": [
+                        "bail",
+                        "required",
+                        "string",
+                        "regex:/^[0-9]+$/D",
+                        "max:64"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 64,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
             "uri": "api/linkedin-accounts/{sid}/my-position",
             "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
             "action": "setMyPosition",
@@ -34270,7 +34315,7 @@
             ],
             "required_permission": "can_act_linkedin_connections",
             "internal": false,
-            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountRequestJoinGroupRequest",
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountGroupMembershipRequest",
             "rules": [
                 {
                     "field": "group_ln_id",
@@ -70100,6 +70145,7 @@
         "filters_must_be_a_non_empty_object": "source_input.filters must be an object with at least one search filter.",
         "group_join_request_rejected": "LinkedIn declined the group membership request.",
         "group_join_request_unconfirmed": "LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again.",
+        "group_leave_unconfirmed": "LinkedIn did not confirm that the account left the group. Check your membership in LinkedIn before trying again.",
         "handover_in_progress": "Another handover of this account is still in progress; finish or cancel it first.",
         "handover_payload_mismatch": "The handover rows do not carry the role this step expects; the handover is out of order.",
         "infrastructure_maintenance": "The automation fleet is in maintenance; browsers cannot be started until it ends.",

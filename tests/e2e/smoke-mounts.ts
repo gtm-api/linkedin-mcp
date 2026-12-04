@@ -64,6 +64,7 @@ export const PREVIEW_SMOKE_TOOL = 'reset_linkedin_account_sync';
 export const WAVE1_MOUNTS: SmokeMount[] = [
   { path: '/mcp/linkedin/messaging', name: 'gtm-linkedin-messaging', search: 'search_linkedin_conversations' },
   { path: '/mcp/linkedin/network', name: 'gtm-linkedin-network', search: 'search_linkedin_connections' },
+  { path: '/mcp/linkedin/groups', name: 'gtm-linkedin-groups' },
   // No `stub` since 2026-08-09: the scraping mount has no §5.9 stub left. This row
   // named scrape_linkedin_get_post_comments, which was RETIRED rather than shipped -
   // it was a second tool over a verb we already dispatch (it and

@@ -649,17 +649,37 @@ const LinkedinAccountSalesNavNotificationsResult = z.object({
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const ACT = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const DANGER = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
-const requestJoinGroupOutcomeAdvice = 'Check the group in LinkedIn before repeating a call whose outcome is unknown.';
-const RequestJoinGroupResponse = McpActionResponse(LinkedinAccount, z.object({
-  group_ln_id: z.string(),
-  status: z.enum(['requested', 'joined']).describe('requested means approval is pending. joined means the account became a member immediately.'),
-  activity_log: z.object({
-    sid: z.string().min(1),
-    action_type: z.literal('request_join_group'),
-    status: z.literal('success'),
-  }).passthrough().describe('Dispatch record for this membership request.'),
-})).extend({ action: z.literal('request-join-group'), item: LinkedinAccount });
-const RequestJoinGroupReceipt = RequestJoinGroupResponse.omit({ meta: true }).extend({ item: LinkedinAccount.pick({ sid: true }) });
+const groupOutcomeAdvice = 'Check the group in LinkedIn before repeating a call whose outcome is unknown.';
+const GroupMembershipInput = z.object({
+  sid: SID,
+  group_ln_id: z.string().regex(/^[0-9]+$/).max(64).describe('Numeric group ID as a string, as returned by the groups search.'),
+  ...usageMetaField,
+});
+
+function groupMembershipContract<A extends string, L extends string, S extends z.ZodTypeAny>(action: A, logAction: L, status: S) {
+  const outputSchema = McpActionResponse(LinkedinAccount, z.object({
+    group_ln_id: z.string(),
+    status,
+    activity_log: z.object({
+      sid: z.string().min(1),
+      action_type: z.literal(logAction),
+      status: z.literal('success'),
+    }).passthrough().describe('Dispatch record for this group membership action.'),
+  })).extend({ action: z.literal(action), item: LinkedinAccount });
+  const receipt = outputSchema.omit({ meta: true }).extend({ item: LinkedinAccount.pick({ sid: true }) });
+  return {
+    inputSchema: GroupMembershipInput,
+    outputSchema,
+    writeReceipt: {
+      advice: groupOutcomeAdvice,
+      matches(envelope: unknown, args: Record<string, unknown>) {
+        const parsed = receipt.safeParse(envelope);
+        return parsed.success && parsed.data.result !== undefined
+          && parsed.data.item.sid === args.sid && parsed.data.result.group_ln_id === args.group_ln_id;
+      },
+    },
+  };
+}
 
 // One profile image (photo / background) the way create-post takes a picture:
 // exactly one of file_base64 / url; the type and size are sniffed from the
@@ -1634,14 +1654,7 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     ...base,
     mount: 'linkedin.network',
     name: 'request_join_linkedin_group',
-    description: 'Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns requested when approval is pending or joined when the account becomes a member immediately. ' + requestJoinGroupOutcomeAdvice,
-    writeReceipt: {
-      advice: requestJoinGroupOutcomeAdvice,
-      matches(envelope, args) {
-        const receipt = RequestJoinGroupReceipt.safeParse(envelope);
-        return receipt.success && receipt.data.item.sid === args.sid && receipt.data.result.group_ln_id === args.group_ln_id;
-      },
-    },
+    description: 'Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns requested when approval is pending or joined when the account becomes a member immediately. ' + groupOutcomeAdvice,
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/request-join-group', sidParam: 'sid' },
     operation: 'action',
@@ -1651,13 +1664,26 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     pacedBucket: 'networking_general',
     massAction: false,
     scheduleRequired: false,
-    inputSchema: z.object({
-      sid: SID,
-      group_ln_id: z.string().regex(/^[0-9]+$/).max(64).describe('Numeric group ID as a string, as returned by the groups search.'),
-      ...usageMetaField,
-    }),
-    outputSchema: RequestJoinGroupResponse,
+    ...groupMembershipContract('request-join-group', 'request_join_group',
+      z.enum(['requested', 'joined']).describe('requested means approval is pending. joined means the account became a member immediately.')),
     annotations: { title: 'Request to join a LinkedIn group', ...DANGER },
+  },
+  {
+    ...base,
+    mount: 'linkedin.groups',
+    name: 'leave_linkedin_group',
+    description: 'Leave one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns left when LinkedIn confirms the account is a former member. ' + groupOutcomeAdvice,
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/leave-group', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'networking_general',
+    massAction: false,
+    scheduleRequired: false,
+    ...groupMembershipContract('leave-group', 'leave_group', z.literal('left').describe('LinkedIn confirmed the account is a former member of the group.')),
+    annotations: { title: 'Leave a LinkedIn group', ...DANGER },
   },
   {
     ...base,
