@@ -649,6 +649,17 @@ const LinkedinAccountSalesNavNotificationsResult = z.object({
 const RO = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 const ACT = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const DANGER = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
+const requestJoinGroupOutcomeAdvice = 'Check the group in LinkedIn before repeating a call whose outcome is unknown.';
+const RequestJoinGroupResponse = McpActionResponse(LinkedinAccount, z.object({
+  group_ln_id: z.string(),
+  status: z.literal('requested').describe('LinkedIn acknowledged the membership request for this group.'),
+  activity_log: z.object({
+    sid: z.string().min(1),
+    action_type: z.literal('request_join_group'),
+    status: z.literal('success'),
+  }).passthrough().describe('Dispatch record for this membership request.'),
+})).extend({ action: z.literal('request-join-group'), item: LinkedinAccount });
+const RequestJoinGroupReceipt = RequestJoinGroupResponse.omit({ meta: true }).extend({ item: LinkedinAccount.pick({ sid: true }) });
 
 // One profile image (photo / background) the way create-post takes a picture:
 // exactly one of file_base64 / url; the type and size are sniffed from the
@@ -1618,6 +1629,35 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     }),
     outputSchema: McpActionResponse(LinkedinAccount, EventInviteResult),
     annotations: { title: 'Invite members to event', ...DANGER_IDEM },
+  },
+  {
+    ...base,
+    mount: 'linkedin.network',
+    name: 'request_join_linkedin_group',
+    description: 'Request membership in one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. A requested result means LinkedIn received the request. Membership may still require approval. ' + requestJoinGroupOutcomeAdvice,
+    writeReceipt: {
+      advice: requestJoinGroupOutcomeAdvice,
+      matches(envelope, args) {
+        const receipt = RequestJoinGroupReceipt.safeParse(envelope);
+        return receipt.success && receipt.data.item.sid === args.sid && receipt.data.result.group_ln_id === args.group_ln_id;
+      },
+    },
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/request-join-group', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'networking_general',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({
+      sid: SID,
+      group_ln_id: z.string().regex(/^[0-9]+$/).max(64).describe('Numeric group ID as a string, as returned by the groups search.'),
+      ...usageMetaField,
+    }),
+    outputSchema: RequestJoinGroupResponse,
+    annotations: { title: 'Request to join a LinkedIn group', ...DANGER },
   },
   {
     ...base,

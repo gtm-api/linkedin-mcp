@@ -106,6 +106,11 @@ export interface ToolDefinition {
    * holds every keyed send to naming a served check tool.
    */
   sentCheck?: SentCheck;
+  /** Evidence a write succeeded for these arguments, and how to verify it if the receipt is lost. */
+  writeReceipt?: {
+    matches: (envelope: unknown, args: Record<string, unknown>) => boolean;
+    advice: string;
+  };
   /**
    * Where the route is public (2026-11-06; the shared contract with gs.mcp,
    * MCP_SURFACE_V2.md section 7 of the getsales umbrella, rule 1). `both` (the

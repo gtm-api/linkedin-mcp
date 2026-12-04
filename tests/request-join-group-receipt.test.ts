@@ -1,0 +1,56 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { linkedinPackages } from '@gtm/mcp-linkedin';
+import { dispatch, type DispatchContext } from '@gtm/mcp-runtime';
+
+const tool = linkedinPackages.flatMap(pkg => pkg.tools).find(t => t.name === 'request_join_linkedin_group')!;
+const args = { sid: 'ln_ac_aaaaaaaaaaaa', group_ln_id: '9007199254740993123' };
+const ctx: DispatchContext = {
+  tool, args,
+  scope: { token: 'test', teamSid: null, actor: { type: 'user', sid: null }, permissions: [], traceId: 'test', mountPath: '/mcp/linkedin/network' },
+  deps: {
+    logger: { info: vi.fn(), error: vi.fn() },
+    config: {
+      envName: 'test', version: 'test', backendTimeoutMs: 1000, responseCharBudget: 48000, maxBatchSize: 1,
+      baseUrls: { linkedin: 'https://backend.invalid', id: '', email: '', support: '', orchestration: '' },
+      previewGate: { enabled: false, secret: null, ttlSeconds: 1 },
+      rateLimit: { enabled: false, windowSeconds: 60, callsPerWindow: 0, writesPerWindow: 0 },
+    },
+  },
+};
+const envelope = {
+  success: true, operation: 'action', action: 'request-join-group', item: { sid: args.sid },
+  result: { status: 'requested', group_ln_id: args.group_ln_id, activity_log: { sid: 'log', status: 'success', action_type: 'request_join_group' } },
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+it('returns a confirmed group receipt unchanged', async () => {
+  const fetch = vi.fn().mockResolvedValue(Response.json(envelope));
+  vi.stubGlobal('fetch', fetch);
+  const result = await dispatch(ctx);
+  expect(result.isError).toBeFalsy();
+  expect(result.structuredContent).toEqual(envelope);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('requires a receipt for the same account and group, including after a gateway or transport failure', async () => {
+  const responses = [
+    new Response(null, { status: 204 }), new Response(null), new Response(null, { status: 504 }),
+    Response.json({}), Response.json({ success: true, result: {} }),
+    Response.json({ ...envelope, item: { sid: 'ln_ac_bbbbbbbbbbbb' } }),
+    Response.json({ ...envelope, result: { ...envelope.result, group_ln_id: '123' } }),
+    Response.json({ ...envelope, result: { ...envelope.result, status: 'rejected' } }),
+    new TypeError('Connection closed'), new DOMException('Aborted', 'AbortError'),
+  ];
+  for (const response of responses) {
+    const fetch = vi.fn();
+    if (response instanceof Response) fetch.mockResolvedValue(response);
+    else fetch.mockRejectedValue(response);
+    vi.stubGlobal('fetch', fetch);
+    const result = await dispatch(ctx);
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('Check the group in LinkedIn');
+    expect(result.content[0].text).not.toMatch(/retry shortly|a retry may help/i);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }
+});

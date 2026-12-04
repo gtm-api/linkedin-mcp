@@ -49,5 +49,12 @@ export async function dispatch(ctx: DispatchContext): Promise<ToolResult> {
   if (res.status >= 400) {
     return httpErrorResult(ctx, res.status, res.envelope);
   }
+  const receipt = ctx.tool.writeReceipt;
+  if (receipt && !receipt.matches(res.envelope, ctx.args)) {
+    return {
+      isError: true,
+      content: [{ type: 'text', text: `The backend did not confirm ${ctx.tool.name}. ${receipt.advice}` }],
+    };
+  }
   return renderSuccess(ctx, res.envelope);
 }

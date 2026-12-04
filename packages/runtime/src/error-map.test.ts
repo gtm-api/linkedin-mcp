@@ -17,6 +17,16 @@ const tool: ToolDefinition = {
 const ctx = { tool } as DispatchContext;
 
 describe('mapErrorEnvelope', () => {
+  it('preserves the backend instruction to check the group after a lost receipt', () => {
+    const message = 'Check the group in LinkedIn before trying again.';
+    const env = { success: false as const, error: {
+      code: 'service_unavailable', message, recoverable: false, context: { reason: 'group_join_request_unconfirmed' },
+    } };
+    const result = mapErrorEnvelope(503, env, ctx);
+    expect(result.content[0].text).toBe(message);
+    expect(result.structuredContent).toEqual(env);
+  });
+
   it('renders not_implemented as planned/do-not-retry', () => {
     const r = mapErrorEnvelope(501, { success: false, error: { code: 'not_implemented', message: 'nope', recoverable: false } }, ctx);
     expect(r.isError).toBe(true);

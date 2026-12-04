@@ -8595,6 +8595,10 @@
                     "value": "invite_to_follow_company"
                 },
                 {
+                    "name": "RequestJoinGroup",
+                    "value": "request_join_group"
+                },
+                {
                     "name": "EndorseSkills",
                     "value": "endorse_skills"
                 },
@@ -9605,6 +9609,10 @@
                 {
                     "name": "Invitation",
                     "value": "invitation"
+                },
+                {
+                    "name": "Group",
+                    "value": "group"
                 }
             ]
         },
@@ -34225,6 +34233,47 @@
                     "in": null,
                     "min": 1,
                     "max": null,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
+            "uri": "api/linkedin-accounts/{sid}/request-join-group",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "requestJoinGroup",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_connections",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountRequestJoinGroupRequest",
+            "rules": [
+                {
+                    "field": "group_ln_id",
+                    "rules": [
+                        "bail",
+                        "required",
+                        "string",
+                        "regex:/^[0-9]+$/D",
+                        "max:64"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 64,
                     "size": null,
                     "between": null
                 }
@@ -70024,8 +70073,10 @@
         "company_follow_invite_rejected": "LinkedIn refused at least one invitation of this batch and the wire does not say which; check that this account administers the company page (LinkedIn offers it the Invite connections button on the page's admin dashboard), that every member is a 1st-degree connection it may still invite, and that the page has invitation credits left, then send the refused members again.",
         "concurrent_send_in_flight": "An earlier attempt of this send, or another send to the same place, is in the browser, in doubt or already went out (context.send_outcome says which, context.activity_log_sid or blocking_activity_log_sid names it), so nothing was sent now. Repeat the same request after retry_after, or ask check-sent about the attempt the context names.",
         "confirmed_sent_contradicts": "The attempt confirmed_sent names was proved not sent, so the word is not taken and nothing was sent now. Look on LinkedIn again: if it is there, do not send it again; if it is not, repeat the request without confirmed_sent.",
+        "conversation_changed": "The conversation changed while its participants were being checked. Refresh the inbox and select the conversation again.",
         "conversation_deleted": "This thread was deleted and cannot be acted on; sync the inbox again if it should still exist.",
         "conversation_not_deletable": "This thread has no LinkedIn-side object to delete yet (it was opened by a send that never landed); nothing to remove.",
+        "conversation_participants_unavailable": "LinkedIn did not return the participants for this conversation. Refresh the inbox and verify the conversation before sending.",
         "counterpart_copy_exists": "The receiving workspace already holds a copy of this account.",
         "degree_indeterminate": "LinkedIn did not expose a network distance for this profile (the account itself, a hidden profile, or a page that carries none), so no degree can be recorded.",
         "disconnect_in_progress": "This cloud browser is disconnecting; wait for it to finish.",
@@ -70034,6 +70085,8 @@
         "facet_id_required": "{field} needs the id: LinkedIn Sales Navigator matches this filter by id only and ignores a value without one. Resolve the text with sales-nav-param-id-lookup, or build the search with build-search-url.",
         "facet_value_not_found": "LinkedIn's typeahead offers nothing for this text, and this filter takes ids only; check the spelling, or pass an id from the lookup tool.",
         "filters_must_be_a_non_empty_object": "source_input.filters must be an object with at least one search filter.",
+        "group_join_request_rejected": "LinkedIn declined the group membership request.",
+        "group_join_request_unconfirmed": "LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again.",
         "handover_in_progress": "Another handover of this account is still in progress; finish or cancel it first.",
         "handover_payload_mismatch": "The handover rows do not carry the role this step expects; the handover is out of order.",
         "infrastructure_maintenance": "The automation fleet is in maintenance; browsers cannot be started until it ends.",

@@ -69,6 +69,7 @@ export const MOUNTS: MountConfig[] = [
       // The page-follow invitation batch (2026-11-04) rides with it, for the
       // same reasons: the same wire, the same permission, network work.
       { kind: 'exclude', name: 'invite_linkedin_members_to_follow_company' },
+      { kind: 'exclude', name: 'request_join_linkedin_group' },
     ],
     // 26 -> 29 on 2026-09-22: set_linkedin_account_my_position (the About
     // section and the two profile images ride edit_linkedin_account_my_profile,
@@ -186,7 +187,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/linkedin/network',
     name: 'gtm-linkedin-network',
     instructions:
-      'GTM LinkedIn network graph: connections, connection requests, invitations, followers, and inviting connections to a LinkedIn event or to follow a company page. Outward actions (send request, withdraw, accept, ignore, remove, invite to event, invite to follow a page) are protected (preview → confirm).',
+      'GTM LinkedIn network graph: connections, connection requests, invitations, followers, group membership requests, and inviting connections to a LinkedIn event or to follow a company page. Outward actions (send request, withdraw, accept, ignore, remove, invite to event, invite to follow a page, request group membership) are protected (preview → confirm).',
     selectors: [
       p('linkedin_connections'),
       p('linkedin_connection_requests'),
@@ -199,6 +200,7 @@ export const MOUNTS: MountConfig[] = [
       // The page-follow invitation batch (2026-11-04), the same binding;
       // 23 -> 24 of the default 25.
       { kind: 'tool', name: 'invite_linkedin_members_to_follow_company' },
+      { kind: 'tool', name: 'request_join_linkedin_group' },
     ],
     maxTools: 25,
     facade: 'none',

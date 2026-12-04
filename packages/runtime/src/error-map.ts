@@ -147,7 +147,8 @@ export function mapErrorEnvelope(
       break;
     case 'service_unavailable':
       lines.push(e.message);
-      lines.push('Temporary: retry in a few seconds.');
+      if (e.suggestion) lines.push(e.suggestion);
+      else if (e.recoverable !== false) lines.push('Temporary: retry in a few seconds.');
       break;
     case 'internal_error':
     default:
@@ -178,7 +179,7 @@ export function httpErrorResult(
 ): ToolResult {
   const b = (body ?? {}) as { message?: unknown; errors?: unknown };
   const lines: string[] = [
-    `${ctx.tool.name} failed: the backend rejected the call with HTTP ${status} outside the tool's own contract (no MCP error envelope).`,
+    `${ctx.tool.name} received HTTP ${status} outside the tool's own contract (no MCP error envelope).`,
     'This usually comes from an infrastructure or middleware layer, not from the tool arguments.',
   ];
   if (typeof b.message === 'string' && b.message !== '') lines.push(b.message);
@@ -193,7 +194,7 @@ export function httpErrorResult(
   }
   lines.push(
     status >= 500
-      ? 'Server-side failure: a retry may help; if it persists, report it with the body above.'
+      ? (ctx.tool.writeReceipt?.advice ?? 'Server-side failure: a retry may help; if it persists, report it with the body above.')
       : 'Rewording the arguments will not fix this; report it with the body above if it is not a header/credential problem on your side.',
   );
   return {
@@ -212,7 +213,7 @@ export function transportErrorResult(
   ];
   if (err.status) lines.push(`HTTP ${err.status}.`);
   if (err.reason === 'timeout') lines.push(...timeoutAdvice(ctx));
-  else lines.push('This is a transport/gateway problem, not a bad request. Retry shortly.');
+  else lines.push(ctx.tool.writeReceipt?.advice ?? 'This is a transport/gateway problem, not a bad request. Retry shortly.');
   if (err.detail) lines.push(`detail: ${err.detail.slice(0, 300)}`);
   return {
     content: [{ type: 'text', text: lines.join('\n') }],
@@ -247,7 +248,7 @@ function timeoutAdvice(ctx: DispatchContext): string[] {
             'returns the stored row instead of running again.',
     );
   } else {
-    lines.push(
+    lines.push(tool.writeReceipt?.advice ??
       "Check first what landed (the account's activity log, or the row this call would have created) and repeat " +
         'only when nothing did.',
     );
