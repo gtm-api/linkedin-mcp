@@ -8603,6 +8603,10 @@
                     "value": "leave_group"
                 },
                 {
+                    "name": "WithdrawGroupRequest",
+                    "value": "withdraw_group_request"
+                },
+                {
                     "name": "EndorseSkills",
                     "value": "endorse_skills"
                 },
@@ -34916,6 +34920,47 @@
                     "in": null,
                     "min": null,
                     "max": 2048,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
+            "uri": "api/linkedin-accounts/{sid}/withdraw-group-request",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "withdrawGroupRequest",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_connections",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountGroupMembershipRequest",
+            "rules": [
+                {
+                    "field": "group_ln_id",
+                    "rules": [
+                        "bail",
+                        "required",
+                        "string",
+                        "regex:/^[0-9]+$/D",
+                        "max:64"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 64,
                     "size": null,
                     "between": null
                 }
@@ -70146,6 +70191,7 @@
         "group_join_request_rejected": "LinkedIn declined the group membership request.",
         "group_join_request_unconfirmed": "LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again.",
         "group_leave_unconfirmed": "LinkedIn did not confirm that the account left the group. Check your membership in LinkedIn before trying again.",
+        "group_withdraw_unconfirmed": "LinkedIn did not confirm withdrawal of the pending group request. Check your membership in LinkedIn before trying again.",
         "handover_in_progress": "Another handover of this account is still in progress; finish or cancel it first.",
         "handover_payload_mismatch": "The handover rows do not carry the role this step expects; the handover is out of order.",
         "infrastructure_maintenance": "The automation fleet is in maintenance; browsers cannot be started until it ends.",

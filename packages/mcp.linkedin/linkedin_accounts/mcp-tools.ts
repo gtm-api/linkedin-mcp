@@ -1687,6 +1687,23 @@ export const linkedinAccountsTools: ToolDefinition[] = [
   },
   {
     ...base,
+    mount: 'linkedin.groups',
+    name: 'withdraw_linkedin_group_request',
+    description: 'Withdraw a pending request to join one LinkedIn group as the selected account. Pass the group_ln_id from scrape_linkedin_search_groups. Returns withdrawn when LinkedIn confirms the request was withdrawn. ' + groupOutcomeAdvice,
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/withdraw-group-request', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'networking_general',
+    massAction: false,
+    scheduleRequired: false,
+    ...groupMembershipContract('withdraw-group-request', 'withdraw_group_request', z.literal('withdrawn').describe('LinkedIn confirmed the pending request was withdrawn.')),
+    annotations: { title: 'Withdraw a LinkedIn group request', ...DANGER },
+  },
+  {
+    ...base,
     mount: 'linkedin.network',
     name: 'invite_linkedin_members_to_follow_company',
     description:

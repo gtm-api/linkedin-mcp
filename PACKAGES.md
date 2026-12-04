@@ -25,7 +25,7 @@ still calls. Two of gtm's own joined them on 2026-11-12, the email-boxes `previe
 section says which and why), 36 in all. So a row below reads **defined (served)** where the two differ,
 and a mount's count is what it serves.
 
-## mcp.linkedin: 13 mounts / 204 tools
+## mcp.linkedin: 13 mounts / 205 tools
 
 > 2026-07-24 service split: `linkedin-tracked-posts` / `-comments` / `-engagements` / `-searches` /
 > `-search-results` left this backend for `gs.service.signals`, and the outbound authoring verbs
@@ -36,12 +36,12 @@ and a mount's count is what it serves.
 
 | Mount group | Mount | Registry packages (tools) | Tools | Status |
 |---|---|---|---|---|
-| accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of 36; skill endorsements are on content, Recruiter reads and selectors on recruiter, event and page invitations on network, and group membership on groups), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
+| accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of 37; skill endorsements are on content, Recruiter reads and selectors on recruiter, event and page invitations on network, and group membership on groups), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
 | account_monitor | `/mcp/linkedin/account-monitor` | linkedin_account_snapshots (1), linkedin_benchmarks (1), linkedin_account_quota_hits (1), linkedin_account_block_log (1), linkedin_account_activity_log (2), linkedin_account_sync_runs (3) | 9 | ✅ |
 | messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of its 16), linkedin_messages (15 of its 17): the four Recruiter messenger verbs ride on recruiter | 29 | ✅ (budget **29**, at cap) |
 | recruiter | `/mcp/linkedin/recruiter` | the LinkedIn Recruiter messenger (the third `messenger_type`, 2026-09-03), mounted by tool selector: 4 from linkedin_accounts (get-my-recruiter-seat, get-my-hiring-projects, get-my-recruiter-contracts, select-recruiter-contract) + 2 from linkedin_conversations (sync-my-recruiter-conversations, get-my-latest-recruiter) + 3 from linkedin_messages (get-my-latest-recruiter, send-recruiter, and check-sent, which is served on messaging too). Stored recruiter rows stay searchable on messaging (filter.messenger_type = recruiter) | 9 | ✅ |
 | network | `/mcp/linkedin/network` | linkedin_connections (6), linkedin_connection_requests (7), linkedin_connection_invitations (6), linkedin_followers (3), plus the event invitation, page-follow invitation and group membership request from linkedin_accounts | 25 | ✅ |
-| groups | `/mcp/linkedin/groups` | `request_join_linkedin_group` (also on network) and `leave_linkedin_group` from linkedin_accounts | 2 | ✅ |
+| groups | `/mcp/linkedin/groups` | `request_join_linkedin_group` (also on network), `withdraw_linkedin_group_request` and `leave_linkedin_group` from linkedin_accounts | 3 | ✅ |
 | content | `/mcp/linkedin/content` | linkedin_posting (18: create-post, repost, comment, react, delete-post, delete-comment, unreact, get-scheduled-posts, delete-scheduled-post, check-sent, create-article, update-article, publish-article, get-articles, get-article, delete-article, get-newsletters, get-administered-companies) + 2 from linkedin_accounts (endorse-skill-by-id, unendorse-skill: the accounts mount is at cap, and they are engagement writes) | 20 | ✅ |
 | scraping | `/mcp/linkedin/scraping` | linkedin_scraping (25; the Recruiter people search + its facet typeahead joined 2026-09-05, one home per live list, seat gate or not; the search-URL builder 2026-10-08, one tool for the four people and company searches) | 25 | ✅ (budget 25, at cap) |
 | auto_scrapes | `/mcp/linkedin/auto-scrapes` | linkedin_auto_scrapes (10), linkedin_auto_scrape_runs (2), linkedin_auto_scrape_results (1) | 13 | ✅ |
