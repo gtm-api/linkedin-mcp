@@ -640,6 +640,92 @@ describe('size-budget middleware', () => {
     expect(truncationOf(out)).toMatchObject({ truncated: true, tool: 'search_linkedin_accounts' });
   });
 
+  describe('group member pages', () => {
+    const memberTool: ToolDefinition = { ...tool, name: 'get_linkedin_group_members', envelope: 'action', operation: 'action' };
+    const gate = makeSizeBudget(deps);
+
+    function groupPage(rows: { profile_id: string; headline: string }[], start: number, size: number) {
+      return rendered({
+        success: true, operation: 'action', action: 'get-group-members',
+        result: {
+          status: 'success',
+          members: {
+            elements: rows.slice(start, start + size),
+            paging: {
+              total: rows.length, page_cursor: String(start), page_size: size,
+              ...(start + size < rows.length ? { next_page_cursor: String(start + size) } : {}),
+            },
+          },
+        },
+      });
+    }
+
+    it('can walk the trimmed pages without skipping a member or making a second paid read', async () => {
+      const rows = Array.from({ length: 125 }, (_, i) => ({ profile_id: String(i), headline: 'x'.repeat(1000) }));
+      const seen: typeof rows = [];
+      let start = 7;
+      let trimmedFinalPage = false;
+      while (start < rows.length) {
+        let calls = 0;
+        const out = await gate({ ...ctx, tool: memberTool, args: { cursor: String(start), page_size: 100 } }, async () => {
+          calls++;
+          return groupPage(rows, start, 100);
+        });
+        expect(calls).toBe(1);
+        expect(resultChars(out)).toBeLessThanOrEqual(deps.config.responseCharBudget);
+        const page = (out.structuredContent as {
+          result: { members: { elements: typeof rows; paging: { total: number; page_size: number; page_cursor: string; next_page_cursor?: string } } };
+        }).result.members;
+        expect(page.elements.length).toBeGreaterThan(0);
+        seen.push(...page.elements);
+        const next = start + page.elements.length;
+        expect(page.paging.page_cursor).toBe(String(start));
+        expect(page.paging.total).toBe(rows.length);
+        expect(page.paging.next_page_cursor).toBe(next < rows.length ? String(next) : undefined);
+        if (out.structuredContent?.truncation) {
+          expect(page.paging.page_size).toBe(page.elements.length);
+          expect(truncationOf(out)).toMatchObject({ list: 'result.members.elements', returned: page.elements.length });
+          expect(JSON.parse(out.content[0].text.split('\n\n').at(-1)!)).toEqual(out.structuredContent);
+          trimmedFinalPage ||= start + 100 >= rows.length;
+        }
+        start = next;
+      }
+      expect(trimmedFinalPage).toBe(true);
+      expect(seen).toEqual(rows.slice(7));
+    });
+
+    it.each([1, 2])('keeps the cursor in place if the first member cannot fit (page size %s)', async (size) => {
+      const rows = [{ profile_id: '0', headline: 'x'.repeat(48_000) }, { profile_id: '1', headline: 'small' }];
+      const out = await gate({ ...ctx, tool: memberTool, args: { page_size: size } }, async () => groupPage(rows, 0, size));
+      expect(out.isError).toBe(true);
+      expect(truncationOf(out)).toMatchObject({ over_budget: true, returned: 0, how_to_get_the_rest: out.content[0].text });
+      expect(out.content[0].text).toContain('same cursor');
+      expect(out.structuredContent).not.toHaveProperty('result.members.paging.next_page_cursor');
+      expect(resultChars(out)).toBeLessThanOrEqual(deps.config.responseCharBudget);
+    });
+
+    it('resumes at the first unread visible member when the native page has unavailable profiles', () => {
+      const start = 100;
+      const missing = [100, 102, 103, 140, 167];
+      const elements = Array.from({ length: 100 }, (_, i) => i + start)
+        .filter(offset => !missing.includes(offset))
+        .map(offset => ({ profile_id: String(offset), headline: 'x'.repeat(1000) }));
+      const out = applySizeBudget(rendered({
+        action: 'get-group-members',
+        result: { members: { elements, paging: { page_size: 100, page_cursor: '100', unavailable_offsets: missing } } },
+      }), 48_000);
+      const page = (out.structuredContent as {
+        result: { members: { elements: typeof elements; paging: { page_size: number; next_page_cursor: string; unavailable_offsets: number[] } } };
+      }).result.members;
+      expect(page.elements.length).toBeGreaterThan(0);
+      expect(page.elements.length).toBeLessThan(elements.length);
+      const next = Number(elements[page.elements.length].profile_id);
+      expect(page.paging.next_page_cursor).toBe(String(next));
+      expect(page.paging.page_size).toBe(next - start);
+      expect(page.paging.unavailable_offsets).toEqual(missing.filter(offset => offset < next));
+    });
+  });
+
   // The defect this block guards: a trimmed page kept the backend's pagination,
   // so a loop on has_more and next_cursor lost rows without a word.
   describe('a search page that does not fit is asked again', () => {

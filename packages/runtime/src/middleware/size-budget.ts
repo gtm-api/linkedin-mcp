@@ -53,6 +53,7 @@ const TRIMMABLE_LISTS = ['items', 'groups'] as const;
 // Navigator company page went out whole under "this payload has no row list"
 // and never reached the client (the MCP audit report, 17.09 item 14).
 const TRIMMABLE_RESULT_LISTS = ['rows'] as const;
+const GROUP_MEMBER_LIST = 'result.members.elements';
 
 // Deliberately not trimmable, though both are arrays that can grow:
 //   error.blockers  each blocker is an INSTRUCTION (what to resolve before a
@@ -156,6 +157,46 @@ interface TrimmableList {
   withRows: (structured: Record<string, unknown>, kept: unknown[]) => Record<string, unknown>;
 }
 
+// Group member cursors are decimal offsets. A shorter page can therefore name
+// the first unreturned member, including when the original page was the last.
+function groupMemberList(result: Record<string, unknown>): TrimmableList | null {
+  const members = result.members;
+  if (!isRecord(members) || !Array.isArray(members.elements) || !members.elements.length) return null;
+  const { elements, paging } = members;
+  if (!isRecord(paging) || typeof paging.page_cursor !== 'string' || !/^\d{1,15}$/.test(paging.page_cursor)) return null;
+  const start = Number(paging.page_cursor);
+  const unavailable = paging.unavailable_offsets ?? [];
+  if (!Array.isArray(unavailable) || !unavailable.every((offset, i) =>
+    Number.isSafeInteger(offset) && offset >= start && (i === 0 || offset > unavailable[i - 1])
+    && offset < start + elements.length + unavailable.length)) return null;
+  if (start + elements.length + unavailable.length - 1 > 999_999_999_999_999) return null;
+  return {
+    key: GROUP_MEMBER_LIST,
+    rows: elements,
+    withRows: (envelope, kept) => {
+      let next = start + kept.length;
+      for (const offset of unavailable) {
+        if (offset > next) break;
+        next++;
+      }
+      return {
+        ...envelope,
+        result: {
+          ...result,
+          members: {
+            ...members,
+            elements: kept,
+            paging: {
+              ...paging, page_size: next - start, next_page_cursor: String(next),
+              ...(unavailable.length ? { unavailable_offsets: unavailable.filter(offset => offset < next) } : {}),
+            },
+          },
+        },
+      };
+    },
+  };
+}
+
 function findTrimmableList(structured: Record<string, unknown>): TrimmableList | null {
   for (const key of TRIMMABLE_LISTS) {
     const value = structured[key];
@@ -164,9 +205,10 @@ function findTrimmableList(structured: Record<string, unknown>): TrimmableList |
     }
   }
   const result = structured.result;
-  if (result && typeof result === 'object' && !Array.isArray(result)) {
+  if (isRecord(result)) {
+    if (structured.action === 'get-group-members') return groupMemberList(result);
     for (const key of TRIMMABLE_RESULT_LISTS) {
-      const value = (result as Record<string, unknown>)[key];
+      const value = result[key];
       if (Array.isArray(value) && value.length > 1) {
         return {
           key: `result.${key}`,
@@ -203,6 +245,10 @@ function howToGetTheRest(
   const head =
     `Rows come off the END of the list, never sampled and never reordered, so ${listKey} holds the ` +
     `first ${kept} of the ${total} rows the backend returned for this page.`;
+  if (listKey === GROUP_MEMBER_LIST) {
+    return `Pass result.members.paging.next_page_cursor as cursor for the same account and group. ` +
+      `It starts at the first member after the ${kept} shown here. Use page_size ${kept} or smaller.`;
+  }
   if (!hasCursor(structured)) {
     return (
       `${head} This response has no cursor to resume from, so narrow the filter (or drop entries from ` +
@@ -385,6 +431,20 @@ export function applySizeBudget(result: ToolResult, budget: number, toolName?: s
     } else {
       hi = mid - 1;
     }
+  }
+
+  if (best < 0 && list.key === GROUP_MEMBER_LIST) {
+    const advice = 'Retry this page with the same cursor and page_size 1. If a single member still exceeds the MCP response budget, read that page through REST.';
+    return {
+      isError: true,
+      content: [{ type: 'text', text: advice }],
+      structuredContent: {
+        truncation: {
+          source: 'mcp_runtime', reason: 'response_char_budget', ...tool, list: list.key,
+          over_budget: true, returned: 0, omitted: total, char_budget: budget, how_to_get_the_rest: advice,
+        },
+      },
+    };
   }
 
   // A floor of one row rather than zero. A zero-row page is honest and useless:

@@ -80,7 +80,7 @@ it('returns a confirmed leave receipt and treats unrelated or lost receipts as u
 });
 
 it('serves both group actions on groups and keeps the existing join tool on network', () => {
-  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['leave_linkedin_group', 'request_join_linkedin_group', 'withdraw_linkedin_group_request']);
+  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['get_linkedin_group_members', 'leave_linkedin_group', 'request_join_linkedin_group', 'withdraw_linkedin_group_request']);
   expect(mountToolNames('/mcp/linkedin/network')).toContain('request_join_linkedin_group');
   expect(mountToolNames('/mcp/linkedin/network')).not.toContain('leave_linkedin_group');
 });
