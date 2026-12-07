@@ -717,7 +717,6 @@ const LinkedinSalesNavPersonPreview = LinkedinPersonPreview.extend({
   months_at_company: z.number().int().nullable().describe('Time at the current company, in months.'),
   seniority: z.string().nullable().describe('The first seniority Sales Navigator assigns ("Vice President", "CXO", "Director").'),
   premium: z.boolean().nullable().describe('The member holds a LinkedIn Premium subscription.'),
-  open_profile: z.boolean().nullable().describe('An Open Profile: the member takes InMail from anyone, with no credit spent.'),
   pending_invitation: z.boolean().nullable().describe('The executor has a connection invitation out to this member.'),
   spotlights: z.array(z.string()).describe('Sales Navigator\'s badges on the lead, lowercased: recently_hired, recently_promoted, posted_on_linkedin (in the last 30 days), follows_your_company, second_degree_connection (a mutual connection with the executor). Empty when none.'),
   sales_navigator_url: z.string().nullable().describe('The lead\'s page in Sales Navigator.'),
