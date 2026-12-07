@@ -652,6 +652,28 @@ export const linkedinMessagesTools: ToolDefinition[] = [
   },
   {
     ...base,
+    name: 'edit_linkedin_message_on_linkedin',
+    mount: 'linkedin.message-actions',
+    description: 'Replace the plain text of a sent basic LinkedIn message. Pass its message sid and the full replacement text. The edited text is visible to the conversation participants.',
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/{sid}/edit-on-linkedin', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'messaging_general',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({
+      sid: SID,
+      text: z.string().min(1).max(8000),
+      ...usageMetaField,
+    }),
+    outputSchema: McpActionResponse(LinkedinMessage),
+    annotations: { title: 'Edit message on LinkedIn', ...DANGER },
+  },
+  {
+    ...base,
     name: 'download_linkedin_message_attachment',
     description:
       'Download one inbound attachment of a basic-messenger message, returned inline as a base64 data_url (nothing is persisted, no row changes). This verb is addressed by RAW LinkedIn ids, not by our message sid, so assemble it from a message row you already hold (search_linkedin_messages): linkedin_account_sid = that row\'s linkedin_account_sid; message_id = that row\'s message_hash (must be the 2-… form); attachment_urn = attachments[i].urn on the same row. profile_id is the ACTING account\'s own LinkedIn URN: read ln_id off that linkedin_account_sid via search_linkedin_accounts, NOT the other party\'s URN. 120 s budget, up to ~50 MB; spends the messaging_general bucket.',

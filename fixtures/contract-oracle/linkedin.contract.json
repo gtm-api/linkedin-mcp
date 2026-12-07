@@ -8695,6 +8695,10 @@
                     "value": "delete_message"
                 },
                 {
+                    "name": "EditMessage",
+                    "value": "edit_message"
+                },
+                {
                     "name": "DeleteConversation",
                     "value": "delete_conversation"
                 },
@@ -46302,6 +46306,46 @@
         },
         {
             "method": "POST",
+            "uri": "api/linkedin-messages/{sid}/edit-on-linkedin",
+            "controller": "App\\Entities\\LinkedinMessage\\LinkedinMessageController",
+            "action": "editOnLinkedin",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_messages",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinMessage\\Requests\\LinkedinMessageEditOnLinkedinRequest",
+            "rules": [
+                {
+                    "field": "text",
+                    "rules": [
+                        "required",
+                        "string",
+                        "min:1",
+                        "max:8000"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": 1,
+                    "max": 8000,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
             "uri": "api/linkedin-messages/{sid}/react",
             "controller": "App\\Entities\\LinkedinMessage\\LinkedinMessageController",
             "action": "reactToMessage",
@@ -70212,6 +70256,7 @@
         "mass_action_incompatible": "The mass action targets an entity this auto-scrape's results cannot feed; pick a run whose target_entity matches the result kind.",
         "mass_action_registry_unavailable": "The mass-action service did not answer; retry in a minute.",
         "message_already_recalled": "This message is already recalled; a second recall would spend a call to be told nothing.",
+        "message_not_editable": "Choose an existing outgoing message in the basic LinkedIn messenger.",
         "message_not_reactable": "This message no longer exists on our side (a reset removed it), so it cannot be reacted to.",
         "message_not_recallable": "This message no longer exists on our side (a reset removed it), so it cannot be recalled.",
         "message_too_old_to_recall": "LinkedIn allows a recall within 60 minutes of sending, and this message is older; it stays.",

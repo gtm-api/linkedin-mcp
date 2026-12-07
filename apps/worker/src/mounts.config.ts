@@ -142,6 +142,7 @@ export const MOUNTS: MountConfig[] = [
     selectors: [
       p('linkedin_conversations'),
       p('linkedin_messages'),
+      { kind: 'exclude', name: 'edit_linkedin_message_on_linkedin' },
       // Recruiter writes and live reads run on the recruiter mount. Stored
       // Recruiter rows are also available through conversation and message search here.
       { kind: 'exclude', name: 'sync_my_recruiter_conversations' },
@@ -151,6 +152,13 @@ export const MOUNTS: MountConfig[] = [
     ],
     // Keep the page opener on the same mount as the follow-up send.
     maxTools: 29,
+    facade: 'none',
+  },
+  {
+    path: '/mcp/linkedin/message-actions',
+    name: 'gtm-linkedin-message-actions',
+    instructions: 'Edit the text of a sent basic LinkedIn message by its stored message sid. Preview and confirm the replacement text.',
+    selectors: [{ kind: 'tool', name: 'edit_linkedin_message_on_linkedin' }],
     facade: 'none',
   },
   {
