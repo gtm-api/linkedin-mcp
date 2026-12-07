@@ -34,7 +34,7 @@ const SID = z.string().length(18).startsWith('wh_hk_')
 const WebhookStatus = z.enum(['on', 'off', 'failed']);
 
 // The subscribable event vocabulary, verbatim from the create/update rules()
-// (WebhookEventTypeEnum, 115 cases with the email-boxes.* of 2026-11-18 and 2026-11-23 and email-accounts.signed-in of 2026-11-23, and the '*'
+// (WebhookEventTypeEnum, 117 cases with the email-boxes.* of 2026-11-18 and 2026-11-23, email-accounts.signed-in of 2026-11-23 and the two account-mismatch events of 2026-12-07, and the '*'
 // wildcard the rules add). It has to be a closed set on this side:
 // an in: rule 422s with "invalid", never with the list, and an agent cannot
 // subscribe to an event it has to guess the name of.
@@ -66,6 +66,16 @@ const WebhookEventType = z.enum([
   // and the browser went back to login_issue. Once per lift; the browser-level twin is
   // antidetect-browsers.restriction-lifted below.
   'linkedin-accounts.restriction-lifted',
+  // The bound browser is signed in to LinkedIn as ANOTHER member than the account
+  // (2026-12-07): the start probe checked who is signed in against the account's
+  // ln_id and the browser went to account_mismatch, where nothing runs on it until
+  // a person signs that member out and signs in as the account's own. Once per
+  // episode; the next start with the right member ends it with
+  // linkedin-accounts.login-succeeded. Payload: sid, team_sid,
+  // antidetect_browser_sid, signed_in_as (the member found in the browser: ln_id,
+  // ln_member_id, nickname, full_name), observed_at. The browser-level twin is
+  // antidetect-browsers.account-mismatch below.
+  'linkedin-accounts.account-mismatch',
   'linkedin-accounts.recruiter-signed-out',
   'linkedin-accounts.recruiter-signed-in',
   'linkedin-accounts.heartbeat-stale',
@@ -118,6 +128,11 @@ const WebhookEventType = z.enum([
   'antidetect-browsers.logged-out',
   'antidetect-browsers.restricted',
   'antidetect-browsers.restriction-lifted',
+  // The browser-level twin of linkedin-accounts.account-mismatch (2026-12-07).
+  // Payload: sid, team_sid, linkedin_account_sid, signed_in_as (ln_id,
+  // ln_member_id, nickname, full_name), error_reason (both members and the fix,
+  // in words), observed_at.
+  'antidetect-browsers.account-mismatch',
   'antidetect-browsers.started',
   'antidetect-browsers.stopped',
   'antidetect-browsers.start-failed',

@@ -77,9 +77,17 @@ const VendorProvider = z.enum(['gologin', 'multilogin', 'adspower', 'dolphin']);
 // stable id, so the account is restricted or closed and a re-login alone will
 // not fix it). Both are sticky, powered off, never auto-restarted; both refuse
 // dispatch, with 409 browser_logged_out and 409 browser_account_restricted.
+// `account_mismatch` is the floor's third verdict since 2026-12-07: the browser
+// is signed in to LinkedIn as ANOTHER member than the account (the start probe
+// checks who is signed in against the account's ln_id; most often a colleague
+// signed in to the wrong browser). Held the same way and refused at dispatch
+// with 409 browser_account_mismatch. The fix is a person opening the account's
+// cloud browser, signing out of the other member and in as the account's own;
+// a run then checks who is signed in again.
 const AntidetectBrowserStatus = z.enum([
   'stopped', 'queued_to_start', 'initializing', 'running', 'idle',
   'queued_to_stop', 'start_issue', 'running_issue', 'login_issue', 'restricted',
+  'account_mismatch',
   'client_error_investigation', 'support_error_investigation',
   'maintenance', 'shared_out', 'subscription_required',
 ]);
@@ -132,7 +140,7 @@ const AntidetectBrowser = z.object({
   vendor_name: z.string().nullable(),
   vendor_profile_id: z.string().nullable(),
   browser_owner: BrowserOwner,
-  // Operational state: AntidetectBrowserStatusEnum, all 14 cases. The last two
+  // Operational state: AntidetectBrowserStatusEnum, all 16 cases. The last two
   // came with the sharing rework and are not operational states at all: a
   // browser parked for a share reads shared_out, and one whose team lost its
   // plan reads subscription_required. Both are terminal for automation, so an

@@ -7771,6 +7771,10 @@
                     "value": "account_restriction_lifted"
                 },
                 {
+                    "name": "AccountMismatch",
+                    "value": "account_mismatch"
+                },
+                {
                     "name": "ServerUnreachable",
                     "value": "server_unreachable"
                 },
@@ -7939,6 +7943,10 @@
                     "value": "linkedin_restricted"
                 },
                 {
+                    "name": "LinkedinAccountMismatch",
+                    "value": "linkedin_account_mismatch"
+                },
+                {
                     "name": "OtherWorkspace",
                     "value": "other_workspace"
                 },
@@ -8032,6 +8040,10 @@
                 {
                     "name": "Restricted",
                     "value": "restricted"
+                },
+                {
+                    "name": "AccountMismatch",
+                    "value": "account_mismatch"
                 },
                 {
                     "name": "ClientErrorInvestigation",
@@ -9945,6 +9957,10 @@
                 {
                     "name": "SignedOut",
                     "value": "signed_out"
+                },
+                {
+                    "name": "AccountMismatch",
+                    "value": "account_mismatch"
                 },
                 {
                     "name": "ErrorInvestigation",
@@ -62651,6 +62667,22 @@
                     "max": 32,
                     "size": null,
                     "between": null
+                },
+                {
+                    "field": "identity",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "array"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "array",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
                 }
             ],
             "rules_reason": null
@@ -69260,7 +69292,7 @@
                     "field": "browser_status.*",
                     "rules": [
                         "string",
-                        "in:\"stopped\",\"queued_to_start\",\"initializing\",\"running\",\"idle\",\"queued_to_stop\",\"start_issue\",\"running_issue\",\"login_issue\",\"restricted\",\"client_error_investigation\",\"support_error_investigation\",\"maintenance\",\"shared_out\",\"subscription_required\""
+                        "in:\"stopped\",\"queued_to_start\",\"initializing\",\"running\",\"idle\",\"queued_to_stop\",\"start_issue\",\"running_issue\",\"login_issue\",\"restricted\",\"account_mismatch\",\"client_error_investigation\",\"support_error_investigation\",\"maintenance\",\"shared_out\",\"subscription_required\""
                     ],
                     "required": false,
                     "nullable": false,
@@ -69276,6 +69308,7 @@
                         "running_issue",
                         "login_issue",
                         "restricted",
+                        "account_mismatch",
                         "client_error_investigation",
                         "support_error_investigation",
                         "maintenance",
