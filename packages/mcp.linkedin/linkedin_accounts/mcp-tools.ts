@@ -1700,6 +1700,7 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     massAction: false,
     scheduleRequired: false,
     inputSchema: GroupMembershipInput.extend({
+      query: z.string().nullable().optional().describe('Search members by name. Keep the same query when following a cursor.'),
       page_size: z.number().int().min(1).max(100).nullable().optional(),
       cursor: z.string().regex(/^[0-9]{1,15}$/).nullable().optional(),
     }),

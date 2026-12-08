@@ -32268,6 +32268,22 @@
                     "between": null
                 },
                 {
+                    "field": "query",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "page_size",
                     "rules": [
                         "sometimes",
