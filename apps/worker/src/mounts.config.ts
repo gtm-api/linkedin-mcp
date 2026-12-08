@@ -72,6 +72,7 @@ export const MOUNTS: MountConfig[] = [
       { kind: 'exclude', name: 'request_join_linkedin_group' },
       { kind: 'exclude', name: 'leave_linkedin_group' },
       { kind: 'exclude', name: 'get_linkedin_group_members' },
+      { kind: 'exclude', name: 'get_my_linkedin_group_connections' },
       { kind: 'exclude', name: 'withdraw_linkedin_group_request' },
     ],
     // 26 -> 29 on 2026-09-22: set_linkedin_account_my_position (the About
@@ -219,11 +220,12 @@ export const MOUNTS: MountConfig[] = [
   {
     path: '/mcp/linkedin/groups',
     name: 'gtm-linkedin-groups',
-    instructions: 'Read a page of group members, request membership, withdraw a pending request or leave a group as the selected account. Membership changes require preview and confirmation. Use the numeric group_ln_id from scrape_linkedin_search_groups.',
+    instructions: 'Read group members or your first-degree connections in a group, request membership, withdraw a pending request or leave a group as the selected account. Membership changes require preview and confirmation. Use the numeric group_ln_id from scrape_linkedin_search_groups.',
     selectors: [
       { kind: 'tool', name: 'request_join_linkedin_group' },
       { kind: 'tool', name: 'leave_linkedin_group' },
       { kind: 'tool', name: 'get_linkedin_group_members' },
+      { kind: 'tool', name: 'get_my_linkedin_group_connections' },
       { kind: 'tool', name: 'withdraw_linkedin_group_request' },
     ],
     facade: 'none',

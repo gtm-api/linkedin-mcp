@@ -8599,6 +8599,10 @@
                     "value": "get_group_members"
                 },
                 {
+                    "name": "GetMyGroupConnections",
+                    "value": "get_my_group_connections"
+                },
+                {
                     "name": "RequestJoinGroup",
                     "value": "request_join_group"
                 },
@@ -32268,22 +32272,6 @@
                     "between": null
                 },
                 {
-                    "field": "query",
-                    "rules": [
-                        "sometimes",
-                        "nullable",
-                        "string"
-                    ],
-                    "required": false,
-                    "nullable": true,
-                    "type": "string",
-                    "in": null,
-                    "min": null,
-                    "max": null,
-                    "size": null,
-                    "between": null
-                },
-                {
                     "field": "page_size",
                     "rules": [
                         "sometimes",
@@ -32308,6 +32296,22 @@
                         "nullable",
                         "string",
                         "regex:/^[0-9]{1,15}$/D"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "query",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string"
                     ],
                     "required": false,
                     "nullable": true,
@@ -32531,6 +32535,82 @@
             "internal": false,
             "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountSelfGetterRequest",
             "rules": [],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
+            "uri": "api/linkedin-accounts/{sid}/get-my-group-connections",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "getMyGroupConnections",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_searches",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountGroupMembersPageRequest",
+            "rules": [
+                {
+                    "field": "group_ln_id",
+                    "rules": [
+                        "bail",
+                        "required",
+                        "string",
+                        "regex:/^[0-9]+$/D",
+                        "max:64"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 64,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "page_size",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:100"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 100,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "regex:/^[0-9]{1,15}$/D"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                }
+            ],
             "rules_reason": null
         },
         {

@@ -206,7 +206,7 @@ function findTrimmableList(structured: Record<string, unknown>): TrimmableList |
   }
   const result = structured.result;
   if (isRecord(result)) {
-    if (structured.action === 'get-group-members') return groupMemberList(result);
+    if (structured.action === 'get-group-members' || structured.action === 'get-my-group-connections') return groupMemberList(result);
     for (const key of TRIMMABLE_RESULT_LISTS) {
       const value = result[key];
       if (Array.isArray(value) && value.length > 1) {
@@ -246,7 +246,7 @@ function howToGetTheRest(
     `Rows come off the END of the list, never sampled and never reordered, so ${listKey} holds the ` +
     `first ${kept} of the ${total} rows the backend returned for this page.`;
   if (listKey === GROUP_MEMBER_LIST) {
-    return `Pass result.members.paging.next_page_cursor as cursor with the same account, group and query. ` +
+    return `Pass result.members.paging.next_page_cursor as cursor with the same account, group and any search query. ` +
       `It starts at the first member after the ${kept} shown here. Use page_size ${kept} or smaller.`;
   }
   if (!hasCursor(structured)) {
@@ -434,7 +434,7 @@ export function applySizeBudget(result: ToolResult, budget: number, toolName?: s
   }
 
   if (best < 0 && list.key === GROUP_MEMBER_LIST) {
-    const advice = 'Retry this page with the same cursor and query and set page_size to 1. If a single member still exceeds the MCP response budget, read that page through REST.';
+    const advice = 'Retry this page with the same cursor, any search query and page_size 1. If a single member still exceeds the MCP response budget, read that page through REST.';
     return {
       isError: true,
       content: [{ type: 'text', text: advice }],

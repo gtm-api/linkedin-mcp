@@ -655,6 +655,28 @@ const GroupMembershipInput = z.object({
   group_ln_id: z.string().regex(/^[0-9]+$/).max(64).describe('Numeric group ID as a string, as returned by the groups search.'),
   ...usageMetaField,
 });
+const GroupMembersPageInput = GroupMembershipInput.extend({
+  page_size: z.number().int().min(1).max(100).nullable().optional(),
+  cursor: z.string().regex(/^[0-9]{1,15}$/).nullable().optional(),
+});
+const GroupMembersOutput = McpActionResponse(z.null(), z.object({
+  status: z.string(),
+  members: z.object({
+    elements: z.array(z.object({
+      membership_urn: z.string(), profile_id: z.string(), first_name: z.string().nullable(), last_name: z.string().nullable(),
+      headline: z.string().nullable(), public_identifier: z.string().nullable(), picture_url: z.string().nullable(),
+      status: z.string().describe('LinkedIn group role: OWNER, MANAGER or MEMBER.'),
+      joined_at: z.number().int().nullable().describe('Membership start in Unix milliseconds.'),
+      primary_action: z.string().nullable(), badges: z.array(z.string()),
+      member_distance: z.string().nullable().describe('Relationship to the viewer: self, 1st, 2nd, 3rd or out_of_network.'),
+      compose_option_type: z.string().nullable(), paid_inmail: z.boolean().nullable(),
+    })),
+    paging: z.object({
+      total: z.number().int().optional(), page_size: z.number().int(), page_cursor: z.string(), next_page_cursor: z.string().optional(),
+      unavailable_offsets: z.array(z.number().int().nonnegative()).optional().describe('Absolute positions of members whose profiles LinkedIn could not return. These positions count toward the page size.'),
+    }),
+  }).nullable(),
+}).passthrough());
 
 function groupMembershipContract<A extends string, L extends string, S extends z.ZodTypeAny>(action: A, logAction: L, status: S) {
   const outputSchema = McpActionResponse(LinkedinAccount, z.object({
@@ -1699,30 +1721,29 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     pacedBucket: 'scraping',
     massAction: false,
     scheduleRequired: false,
-    inputSchema: GroupMembershipInput.extend({
+    inputSchema: GroupMembersPageInput.extend({
       query: z.string().nullable().optional().describe('Search members by name. Keep the same query when following a cursor.'),
-      page_size: z.number().int().min(1).max(100).nullable().optional(),
-      cursor: z.string().regex(/^[0-9]{1,15}$/).nullable().optional(),
     }),
-    outputSchema: McpActionResponse(z.null(), z.object({
-      status: z.string(),
-      members: z.object({
-        elements: z.array(z.object({
-          membership_urn: z.string(), profile_id: z.string(), first_name: z.string().nullable(), last_name: z.string().nullable(),
-          headline: z.string().nullable(), public_identifier: z.string().nullable(), picture_url: z.string().nullable(),
-          status: z.string().describe('LinkedIn group role: OWNER, MANAGER or MEMBER.'),
-          joined_at: z.number().int().nullable().describe('Membership start in Unix milliseconds.'),
-          primary_action: z.string().nullable(), badges: z.array(z.string()),
-          member_distance: z.string().nullable().describe('Relationship to the viewer: self, 1st, 2nd, 3rd or out_of_network.'),
-          compose_option_type: z.string().nullable(), paid_inmail: z.boolean().nullable(),
-        })),
-        paging: z.object({
-          total: z.number().int().optional(), page_size: z.number().int(), page_cursor: z.string(), next_page_cursor: z.string().optional(),
-          unavailable_offsets: z.array(z.number().int().nonnegative()).optional().describe('Absolute positions of members whose profiles LinkedIn could not return. These positions count toward the page size.'),
-        }),
-      }).nullable(),
-    }).passthrough()),
+    outputSchema: GroupMembersOutput,
     annotations: { title: 'Get LinkedIn group members', ...RO },
+  },
+  {
+    ...base,
+    mount: 'linkedin.groups',
+    name: 'get_my_linkedin_group_connections',
+    description: 'Read one page of the selected account\'s first-degree connections who belong to the group. Requires can_act_linkedin_searches. Pass the numeric group_ln_id from group search. Continue with result.members.paging.next_page_cursor until it is absent.',
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/get-my-group-connections', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: false,
+    pacedBucket: 'scraping',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: GroupMembersPageInput,
+    outputSchema: GroupMembersOutput,
+    annotations: { title: 'Get my connections in a LinkedIn group', ...RO },
   },
   {
     ...base,
