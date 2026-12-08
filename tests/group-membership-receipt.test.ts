@@ -80,7 +80,54 @@ it('returns a confirmed leave receipt and treats unrelated or lost receipts as u
 });
 
 it('serves both group actions on groups and keeps the existing join tool on network', () => {
-  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['get_linkedin_group_members', 'get_my_linkedin_group_connections', 'leave_linkedin_group', 'request_join_linkedin_group', 'withdraw_linkedin_group_request']);
+  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['get_linkedin_group_members', 'get_my_linkedin_group_connections', 'invite_linkedin_members_to_group', 'leave_linkedin_group', 'request_join_linkedin_group', 'withdraw_linkedin_group_request']);
   expect(mountToolNames('/mcp/linkedin/network')).toContain('request_join_linkedin_group');
   expect(mountToolNames('/mcp/linkedin/network')).not.toContain('leave_linkedin_group');
+});
+
+const invite = linkedinPackages.flatMap(pkg => pkg.tools).find(t => t.name === 'invite_linkedin_members_to_group')!;
+
+it('confirms the invitation batch for this request, account, group and set of recipients', async () => {
+  const targets = [{ ln_id: 'ACoAA_first' }, { ln_id: 'ACoAA_first' }, { nickname: 'example-member' }];
+  const result = {
+    success: true, profile_ids: ['ACoAA_first', 'ACoAA_second'], targets_resolved_via: [null, null, 'ledger'], group_ln_id: args.group_ln_id,
+    activity_log: { sid: 'log', status: 'success', action_type: 'invite_to_group' },
+  };
+  const receipt = { ...envelope, action: 'invite-to-group', result, meta: { trace_id: ctx.scope.traceId } };
+  const context = { ...ctx, args: { ...args, targets }, tool: invite, scope: { ...ctx.scope, mountPath: '/mcp/linkedin/groups' } };
+  for (const body of [receipt, envelope, { ...receipt, operation: 'search' }, { ...receipt, success: undefined },
+    { ...receipt, result: { ...result, success: false } }, { ...receipt, meta: { trace_id: 'different-request' } },
+    { ...receipt, result: { ...result, group_ln_id: '123' } }, { ...receipt, item: { sid: 'another-account' } },
+    { ...receipt, result: { ...result, profile_ids: ['ACoAA_other'] } },
+    { ...receipt, result: { ...result, profile_ids: ['ACoAA_first', 'ACoAA_first'] } },
+    { ...receipt, result: { ...result, profile_ids: ['ACoAA_first', 'ACoAA_second', 'ACoAA_extra'] } },
+    { ...receipt, result: { ...result, targets_resolved_via: [null] } }]) {
+    const fetch = vi.fn().mockResolvedValue(Response.json(body));
+    vi.stubGlobal('fetch', fetch);
+    const response = await dispatch(context);
+    if (body === receipt) expect(response.structuredContent).toEqual(receipt);
+    else expect(response.isError).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  }
+
+  const matches = (targets: Record<string, string>[], profile_ids: string[], targets_resolved_via: unknown[]) =>
+    invite.writeReceipt!.matches({ ...receipt, result: { ...result, profile_ids, targets_resolved_via } }, { ...args, targets }, ctx.scope.traceId);
+  expect(matches([{ ln_id: 'ACoAA_first' }, { ln_id: 'ACoAA_second' }], ['ACoAA_first'], [null, null])).toBe(false);
+  expect(matches([{ ln_id: 'ACoAA_first' }, { nickname: 'same-person' }], ['ACoAA_first'], [null, 'ledger'])).toBe(true);
+  expect(matches([{ ln_id: 'ACwAA_sales' }], ['ACoAA_first'], ['corpus'])).toBe(true);
+  const memberA = 'ACoAAAAAAAE' + 'A'.repeat(28);
+  const memberB = 'ACoAAAAAAAI' + 'A'.repeat(28);
+  for (const nickname of [memberA, `urn:li:fsd_profile:${memberA}`, `https://www.linkedin.com/in/${memberA}/`,
+    `https://www.linkedin.com/in/%41${memberA.slice(1)}?trk=test`]) {
+    expect(matches([{ nickname }], [memberA], [null])).toBe(true);
+    expect(matches([{ nickname }], [memberB], [null])).toBe(false);
+  }
+  expect(matches([{ nickname: 'ACoAA-example' }], [memberA], ['ledger'])).toBe(true);
+});
+
+it('requires a nonblank identifier for each invitation target', () => {
+  for (const target of [{}, { nickname: null }, { nickname: '   ' }, { unknown: 'someone' }]) {
+    expect(invite.inputSchema.safeParse({ ...args, targets: [target] }).success).toBe(false);
+  }
+  expect(invite.inputSchema.safeParse({ ...args, targets: [{ nickname: 'example-member' }] }).success).toBe(true);
 });

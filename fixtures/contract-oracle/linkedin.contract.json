@@ -8595,6 +8595,10 @@
                     "value": "invite_to_follow_company"
                 },
                 {
+                    "name": "InviteToGroup",
+                    "value": "invite_to_group"
+                },
+                {
                     "name": "GetGroupMembers",
                     "value": "get_group_members"
                 },
@@ -33135,6 +33139,168 @@
                     "rules": [
                         "required",
                         "array",
+                        "min:1",
+                        "max:25"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "array",
+                    "in": null,
+                    "min": 1,
+                    "max": 25,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*",
+                    "rules": [
+                        "required",
+                        "array"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "array",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*.ln_id",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "max:128",
+                        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinProfileUrnRule"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 128,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*.sn_id",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "max:128",
+                        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinProfileUrnRule"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 128,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*.recruiter_id",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "max:128",
+                        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinProfileUrnRule"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 128,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*.ln_member_id",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinMemberIdRule"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": null,
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets.*.nickname",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "max:2048",
+                        "Gtm\\Lib\\Common\\Microservices\\Linkedin\\Support\\Rules\\LinkedinPersonAddressRule"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 2048,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
+            "uri": "api/linkedin-accounts/{sid}/invite-to-group",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "inviteToGroup",
+            "operation": "action",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "massAction",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_act_linkedin_connections",
+            "internal": false,
+            "request_class": "App\\Entities\\LinkedinAccount\\Requests\\LinkedinAccountInviteToGroupRequest",
+            "rules": [
+                {
+                    "field": "group_ln_id",
+                    "rules": [
+                        "bail",
+                        "required",
+                        "string",
+                        "regex:/^[0-9]+$/D",
+                        "max:64"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 64,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "targets",
+                    "rules": [
+                        "required",
+                        "array",
+                        "list",
                         "min:1",
                         "max:25"
                     ],
@@ -70408,6 +70574,8 @@
         "facet_id_required": "{field} needs the id: LinkedIn Sales Navigator matches this filter by id only and ignores a value without one. Resolve the text with sales-nav-param-id-lookup, or build the search with build-search-url.",
         "facet_value_not_found": "LinkedIn's typeahead offers nothing for this text, and this filter takes ids only; check the spelling, or pass an id from the lookup tool.",
         "filters_must_be_a_non_empty_object": "source_input.filters must be an object with at least one search filter.",
+        "group_invite_rejected": "LinkedIn refused at least one group invitation. Check which invitations landed before inviting those connections again.",
+        "group_invite_unconfirmed": "LinkedIn did not confirm the group invitations. Check the invitations in LinkedIn before trying again.",
         "group_join_request_rejected": "LinkedIn declined the group membership request.",
         "group_join_request_unconfirmed": "LinkedIn did not confirm the membership request. Check the group in LinkedIn before trying again.",
         "group_leave_unconfirmed": "LinkedIn did not confirm that the account left the group. Check your membership in LinkedIn before trying again.",

@@ -949,6 +949,45 @@ const CompanyFollowInviteResult = z.object({
     .describe('How each target was resolved to the id the wire takes, in the order given: null = nothing to resolve, ledger / corpus = known for free, browser = ONE extra LinkedIn request was made for that target.'),
 }).passthrough();
 
+const GroupInviteTarget = EventInviteTarget.refine(target => Object.values(target).some(value => value?.trim()),
+  'Provide at least one member identifier.');
+
+// The backend also accepts a Voyager ID, a LinkedIn URN or a profile URL in the nickname field.
+function groupInviteDirectProfileId(target: z.infer<typeof GroupInviteTarget>): string | undefined {
+  const supplied = [target.ln_id, target.sn_id, target.recruiter_id]
+    .map(id => id?.trim()).find(id => id?.startsWith('ACoAA'));
+  if (supplied || !target.nickname) return supplied;
+
+  const address = target.nickname.trim();
+  const urn = /^urn:li:[A-Za-z_]+:\(?(ACoAA[A-P][A-Za-z0-9_-]{33})(?:[,)]|$)/.exec(address);
+  if (urn) return urn[1];
+  const profileLink = /linkedin\.com\/(?:[a-z]{2,3}(?:-[a-z]{2,3})?\/|mwlite\/)?(?:in|sales\/(?:people|lead)|talent\/profile)\/([^/?#,]+)/i.exec(address);
+  try {
+    const id = decodeURIComponent(profileLink?.[1] ?? address).trim();
+    return /^ACoAA[A-P][A-Za-z0-9_-]{33}$/.test(id) ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const GroupInviteInput = GroupMembershipInput.extend({ targets: z.array(GroupInviteTarget).min(1).max(25) });
+const GroupInviteResult = z.object({
+  activity_log: z.object({ sid: z.string().min(1), action_type: z.literal('invite_to_group'), status: z.literal('success') }).passthrough(),
+  success: z.literal(true),
+  group_ln_id: GroupMembershipInput.shape.group_ln_id,
+  profile_ids: z.array(z.string().min(1)).min(1).max(25).describe('Distinct member IDs sent, in caller order.'),
+  targets_resolved_via: CompanyFollowInviteResult.shape.targets_resolved_via.unwrap(),
+}).passthrough();
+const GroupInviteOutput = McpActionResponse(LinkedinAccount, GroupInviteResult).extend({
+  action: z.literal('invite-to-group'),
+  item: LinkedinAccount,
+});
+const GroupInviteReceipt = GroupInviteOutput.extend({
+  item: LinkedinAccount.pick({ sid: true }),
+  meta: GroupInviteOutput.shape.meta.pick({ trace_id: true }),
+});
+const groupInviteAdvice = 'Check which group invitations landed in LinkedIn before trying again.';
+
 const EventInviteResult = z.object({
   activity_log: z.object({}).passthrough()
     .describe('The one dispatch row of the batch (linkedin-account-activity-log) per §4.12a; action_type invite_to_event.'),
@@ -1761,6 +1800,43 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     scheduleRequired: false,
     ...groupMembershipContract('withdraw-group-request', 'withdraw_group_request', z.literal('withdrawn').describe('LinkedIn confirmed the pending request was withdrawn.')),
     annotations: { title: 'Withdraw a LinkedIn group request', ...DANGER },
+  },
+  {
+    ...base,
+    mount: 'linkedin.groups',
+    name: 'invite_linkedin_members_to_group',
+    description: 'Invite 1 to 25 first-degree connections to a LinkedIn group as the selected account. Pass the numeric group_ln_id and one identifier per target. The member IDs are resolved and deduplicated before one invitation batch spends one networking_general unit. The response includes the group, the IDs sent and the activity log. A partial refusal returns 409 group_invite_rejected. ' + groupInviteAdvice,
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/invite-to-group', sidParam: 'sid' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'networking_general',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: GroupInviteInput,
+    outputSchema: GroupInviteOutput,
+    writeReceipt: {
+      advice: groupInviteAdvice,
+      matches(envelope, args, traceId) {
+        const receipt = GroupInviteReceipt.safeParse(envelope);
+        const input = GroupInviteInput.safeParse(args);
+        if (!receipt.success || !input.success || receipt.data.meta.trace_id !== traceId || receipt.data.item.sid !== input.data.sid
+          || receipt.data.result.group_ln_id !== input.data.group_ln_id) return false;
+        const { profile_ids, targets_resolved_via } = receipt.data.result;
+        const { targets } = input.data;
+        const received = new Set(profile_ids);
+        if (targets_resolved_via.length !== targets.length || received.size !== profile_ids.length) return false;
+
+        // The resolver keeps a supplied Voyager ID. A nickname or another surface can resolve to the same member.
+        const directIds = targets.map(groupInviteDirectProfileId);
+        const known = new Set(directIds.filter((id): id is string => id !== undefined));
+        const unresolvedCount = directIds.filter(id => id === undefined).length;
+        return received.size <= known.size + unresolvedCount && [...known].every(id => received.has(id));
+      },
+    },
+    annotations: { title: 'Invite connections to a LinkedIn group', ...DANGER },
   },
   {
     ...base,

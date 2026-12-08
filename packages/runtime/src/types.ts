@@ -108,7 +108,7 @@ export interface ToolDefinition {
   sentCheck?: SentCheck;
   /** Evidence a write succeeded for these arguments, and how to verify it if the receipt is lost. */
   writeReceipt?: {
-    matches: (envelope: unknown, args: Record<string, unknown>) => boolean;
+    matches: (envelope: unknown, args: Record<string, unknown>, traceId: string) => boolean;
     advice: string;
   };
   /**
