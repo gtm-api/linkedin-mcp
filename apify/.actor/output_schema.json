@@ -1,0 +1,13 @@
+{
+    "actorOutputSchemaVersion": 1,
+    "title": "MCP bridge output",
+    "description": "In Standby the Actor serves MCP at its Standby URL plus /mcp. Each tool call is passed on to the hosted gtm-api.com endpoint and its result goes back to the MCP client in the HTTP response, so Standby runs store nothing. A normal (non-Standby) run performs a connectivity self-check against the hosted endpoint, writes the result to the dataset as one item and exits.",
+    "properties": {
+        "selfCheck": {
+            "type": "string",
+            "title": "Connectivity self-check",
+            "description": "The item a normal (non-Standby) run writes: upstream (the endpoint checked), status (the HTTP status of its answer to an MCP initialize call), latencyMs, keyConfigured (whether gtmApiKey was set in the input), verdict and bodyPreview (the first 400 characters of the answer). When the endpoint cannot be reached, the item holds upstream, error and verdict. Standby runs write no items.",
+            "template": "{{links.apiDefaultDatasetUrl}}/items"
+        }
+    }
+}

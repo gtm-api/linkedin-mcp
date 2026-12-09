@@ -6,6 +6,7 @@
     "version": "0.1",
     "buildTag": "latest",
     "input": "./input_schema.json",
+    "output": "./output_schema.json",
     "readme": "../README.md",
     "dockerfile": "../Dockerfile",
     "usesStandbyMode": true,
