@@ -79,8 +79,23 @@ it('returns a confirmed leave receipt and treats unrelated or lost receipts as u
   }
 });
 
-it('serves both group actions on groups and keeps the existing join tool on network', () => {
-  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual(['get_linkedin_group_members', 'get_my_linkedin_group_connections', 'invite_linkedin_members_to_group', 'leave_linkedin_group', 'request_join_linkedin_group', 'withdraw_linkedin_group_request']);
+it('counts a supplementary character once in a private group member message', () => {
+  const opener = linkedinPackages.flatMap(pkg => pkg.tools).find(t => t.name === 'start_linkedin_group_member_conversation')!;
+  const body = { linkedin_account_sid: args.sid, group_ln_id: args.group_ln_id, ln_id: 'ACoAAExample' };
+  const text = 'x'.repeat(7999) + '\u{1F600}';
+  expect(opener.inputSchema.safeParse({ ...body, text }).success).toBe(true);
+  expect(opener.inputSchema.safeParse({ ...body, text: text + 'a' }).success).toBe(false);
+  expect(opener.inputSchema.safeParse({ ...body, text: ' ' }).success).toBe(false);
+});
+
+it('serves the group member opener with its status check and keeps the existing join tool on network', () => {
+  expect([...mountToolNames('/mcp/linkedin/groups')].sort()).toEqual([
+    'check_linkedin_message_sent', 'get_linkedin_group_members', 'get_my_linkedin_group_connections',
+    'invite_linkedin_members_to_group', 'leave_linkedin_group', 'request_join_linkedin_group',
+    'start_linkedin_group_member_conversation', 'withdraw_linkedin_group_request',
+  ]);
+  expect(mountToolNames('/mcp/linkedin/messaging')).not.toContain('start_linkedin_group_member_conversation');
+  expect(mountToolNames('/mcp/linkedin/messaging')).toContain('check_linkedin_message_sent');
   expect(mountToolNames('/mcp/linkedin/network')).toContain('request_join_linkedin_group');
   expect(mountToolNames('/mcp/linkedin/network')).not.toContain('leave_linkedin_group');
 });

@@ -146,6 +146,7 @@ export const MOUNTS: MountConfig[] = [
       p('linkedin_conversations'),
       p('linkedin_messages'),
       { kind: 'exclude', name: 'edit_linkedin_message_on_linkedin' },
+      { kind: 'exclude', name: 'start_linkedin_group_member_conversation' },
       // Recruiter writes and live reads run on the recruiter mount. Stored
       // Recruiter rows are also available through conversation and message search here.
       { kind: 'exclude', name: 'sync_my_recruiter_conversations' },
@@ -221,13 +222,15 @@ export const MOUNTS: MountConfig[] = [
   {
     path: '/mcp/linkedin/groups',
     name: 'gtm-linkedin-groups',
-    instructions: 'Read group members or your first-degree connections in a group, invite connections, request membership, withdraw a pending request or leave a group as the selected account. Membership changes require preview and confirmation. Use the numeric group_ln_id from scrape_linkedin_search_groups.',
+    instructions: 'Read group members, find your connections, invite connections, request membership, withdraw a request or leave a group. Use the numeric group_ln_id from scrape_linkedin_search_groups. Start a private conversation with one member using their profile_id as ln_id. Check uncertain sends with check_linkedin_message_sent. Sends and membership changes require preview and confirmation.',
     selectors: [
       { kind: 'tool', name: 'request_join_linkedin_group' },
       { kind: 'tool', name: 'leave_linkedin_group' },
       { kind: 'tool', name: 'get_linkedin_group_members' },
       { kind: 'tool', name: 'get_my_linkedin_group_connections' },
       { kind: 'tool', name: 'invite_linkedin_members_to_group' },
+      { kind: 'tool', name: 'start_linkedin_group_member_conversation' },
+      { kind: 'tool', name: 'check_linkedin_message_sent' },
       { kind: 'tool', name: 'withdraw_linkedin_group_request' },
     ],
     facade: 'none',

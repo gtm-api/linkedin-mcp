@@ -1016,11 +1016,9 @@ for (const svc of SERVICES) {
           if (consumed.has(segments[0])) continue;
           // Gate 6 owns the required half and says it far more sharply.
           if (rule.required) continue;
-          // `prohibited` is the backend REFUSING the key (a 422 when present), so
-          // a tool without a slot for it is correct, not behind. The conditional
-          // forms are the same statement under a condition, and a tool cannot
-          // express "only on Tuesdays" in a schema either way.
-          if (rule.rules.some((entry) => entry.startsWith('prohibited'))) continue;
+          // Laravel rejects a populated prohibited field and any occurrence of
+          // a missing field. Neither belongs in the tool's accepted arguments.
+          if (rule.rules.some((entry) => entry === 'missing' || entry.startsWith('prohibited'))) continue;
           if (flagged.some((parent) => rule.field === parent || rule.field.startsWith(`${parent}.`))) continue;
           if (paths.some((candidate) => sameKey(segments, segmentsOf(candidate.path)))) continue;
 

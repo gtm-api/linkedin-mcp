@@ -750,6 +750,38 @@ export const linkedinMessagesTools: ToolDefinition[] = [
   },
   {
     ...base,
+    name: 'start_linkedin_group_member_conversation',
+    mount: 'linkedin.groups',
+    description:
+      'Send one private opening message to a member of a shared LinkedIn group. Pass group_ln_id and identify one person, preferably with ln_id from get_linkedin_group_members (profile_id). LinkedIn decides if the member can receive a message request. This uses the regular message budget and spends no InMail credit. Continue with send_linkedin_message using item.linkedin_conversation_sid on the messaging mount. '
+      + sendOnce('recipient'),
+    toolClass: 'complex',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/start-group-member' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: true,
+    pacedBucket: 'send_messages',
+    sentCheck: { tool: 'check_linkedin_message_sent' },
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({
+      linkedin_account_sid: ACCOUNT_SID,
+      group_ln_id: z.string().regex(/^[0-9]+$/).max(64).describe('Numeric ID of the group both members belong to, as a string.'),
+      ...newThreadPerson,
+      // Laravel counts Unicode code points. Zod's string.max counts UTF-16 units.
+      text: z.string().min(1).regex(/\S/).refine(text => Array.from(text).length <= 8000, 'Maximum 8000 characters.')
+        .describe('Opening message text, 1 to 8000 characters.'),
+      client_reference: sendKey('the recipient'),
+      confirmed_not_sent: CONFIRMED_NOT_SENT,
+      confirmed_sent: CONFIRMED_SENT,
+      ...usageMetaField,
+    }),
+    outputSchema: McpActionResponse(LinkedinMessage),
+    annotations: { title: 'Message a member of a shared LinkedIn group', ...DANGER },
+  },
+  {
+    ...base,
     name: 'start_linkedin_group_conversation',
     description:
       'Start a new multi-attendee (group) chat on the basic messenger and send an opening message (outward action). Provide the executor account, 2..20 attendee URNs and the opening body (1..8000 chars, optional attachments, optional conversation_title to name the group); mints the group thread and dispatches the first message. Spends the send_messages bucket. '

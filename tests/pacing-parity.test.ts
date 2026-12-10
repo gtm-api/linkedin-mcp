@@ -49,7 +49,7 @@ describe('pacedBucket', () => {
   });
 
   it('marks every send tool with a send bucket', () => {
-    const sends = linkedinTools.filter((tool) => tool.name.startsWith('send_linkedin_') || tool.name === 'start_linkedin_group_conversation');
+    const sends = linkedinTools.filter((tool) => tool.name.startsWith('send_linkedin_') || /^start_linkedin_.*_conversation$/.test(tool.name));
 
     expect(sends.length).toBeGreaterThan(0);
     expect(sends.filter((tool) => !tool.pacedBucket?.startsWith('send_')).map((tool) => tool.name)).toEqual([]);
