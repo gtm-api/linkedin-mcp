@@ -36,7 +36,7 @@ and a mount's count is what it serves.
 
 | Mount group | Mount | Registry packages (tools) | Tools | Status |
 |---|---|---|---|---|
-| accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of 38; skill endorsements are on content, Recruiter reads and selectors on recruiter, event and page invitations on network, and group membership on groups), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
+| accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of 41; skill endorsements are on content, Recruiter reads and selectors on recruiter, event and page invitations on network, group membership on groups, and the delete of an account whose browser is gone on browsers), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
 | account_monitor | `/mcp/linkedin/account-monitor` | linkedin_account_snapshots (1), linkedin_benchmarks (1), linkedin_account_quota_hits (1), linkedin_account_block_log (1), linkedin_account_activity_log (2), linkedin_account_sync_runs (3) | 9 | ✅ |
 | messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of 16), linkedin_messages (15 of 19). Recruiter operations, editing and the group member opener have their own mounts. | 29 | ✅ (budget **29**, at cap) |
 | message_actions | `/mcp/linkedin/message-actions` | `edit_linkedin_message_on_linkedin` from linkedin_messages | 1 | ✅ |
@@ -48,7 +48,7 @@ and a mount's count is what it serves.
 | auto_scrapes | `/mcp/linkedin/auto-scrapes` | linkedin_auto_scrapes (10), linkedin_auto_scrape_runs (2), linkedin_auto_scrape_results (1) | 13 | ✅ |
 | enrichment | `/mcp/linkedin/enrichment` | linkedin_enrichment (22) | 22 | ✅ |
 | data | `/mcp/linkedin/data` | data_requests (2) | 2 | ✅ |
-| browsers | `/mcp/linkedin/browsers` | antidetect_browsers (13), antidetect_browser_proxies (3), antidetect_browser_logs (1), cloud_browsers (1), cloud_browser_sessions (2) | 20 | ✅ |
+| browsers | `/mcp/linkedin/browsers` | antidetect_browsers (13), antidetect_browser_proxies (3), antidetect_browser_logs (1), cloud_browsers (1), cloud_browser_sessions (2), plus `delete_linkedin_account` from linkedin_accounts (2026-12-10: the account half of `delete_antidetect_browser`, for an account whose browser is already gone; the accounts mount is at cap) | 21 | ✅ |
 | platform | `/mcp/linkedin/platform` | linkedin_custom_requests (1, admin-gated escape hatch) | 1 | ✅ |
 
 `/mcp/linkedin/auto-scrapes` shipped 2026-07-27 and is a **new mount, not a tenant of an existing
@@ -387,8 +387,8 @@ than answering from stale local data (Eugene, 2026-08-14).
 
 ## Facade
 
-`/mcp` exposes three facade tools over five services. Its catalog serves 346 tools
-(LinkedIn 202, ID 56, orchestration 20, email 66 and support 2). The other 37
+`/mcp` exposes three facade tools over five services. Its catalog serves 355 tools
+(LinkedIn 211, ID 56, orchestration 20, email 66 and support 2). The other 37
 definitions are available through REST.
 
 The support row used to be left out of the facade's selectors, with the note that "support is not a
@@ -404,8 +404,8 @@ facade's declared set equals the registry, which is what stops that number drift
 running on a local handler over the docs index instead of a backend service is a dispatch detail
 (`localHandler`), not a reason to hide it from the one endpoint that is meant to be the whole platform.
 
-Totals: **67 registry packages / 383 tools defined, 346 served**, over **23 mounts + 1 facade**. By
-service: linkedin 202 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
+Totals: **67 registry packages / 392 tools defined, 355 served**, over **23 mounts + 1 facade**. By
+service: linkedin 211 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
 served (4), email 70 defined and 66 served (16), support 2 (1). Every number in this file is read off
 the built registry (`buildRegistry` over the five barrels, then `resolveMounts` over `MOUNTS`); the per-mount ones are the headroom table
 `tests/worker-boot.test.ts` prints on a green run, so re-run it rather than editing a count by hand.

@@ -30,6 +30,14 @@
 // route is /api/linkedin-accounts/{sid}/invite-to-follow-company, the same
 // batch with a company page as the inviter, the same permission), declared
 // here and riding on /mcp/linkedin/network, 23 -> 24 of its 25.
+//
+// 2026-12-10: delete_linkedin_account (DELETE /api/linkedin-accounts/{sid}, the
+// delete of an account whose antidetect browser is already gone) is declared
+// here and RIDES ON /mcp/linkedin/browsers beside delete_antidetect_browser:
+// it is the account half of that delete, under the same permission
+// (can_manage_linkedin_accounts), and the accounts mount sits at 29 of its 29.
+// The exclusion on the accounts mount, the tool selector on the browsers mount
+// and the tool's own `mount` field are the whole binding.
 
 import { z } from 'zod';
 import type { ToolDefinition } from '@gtm/mcp-runtime/types';
@@ -40,6 +48,8 @@ import {
   usageMetaField,
   McpActionResponse,
   McpAsyncActionResponse,
+  McpCascadeDeleteRequestSchema,
+  McpCascadeDeleteResponse,
   McpGetRequestSchema,
   McpGetResponse,
   McpSearchRequestSchema,
@@ -1029,6 +1039,25 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     inputSchema: McpGetRequestSchema('ln_ac_', LinkedinAccountInclude),
     outputSchema: McpGetResponse(LinkedinAccount),
     annotations: { title: 'Get LinkedIn account', ...RO },
+  },
+  {
+    ...base,
+    // Rides on /mcp/linkedin/browsers with delete_antidetect_browser (see the
+    // header of this file): the accounts mount is at its cap.
+    mount: 'linkedin.browsers',
+    name: 'delete_linkedin_account',
+    description:
+      'Delete (soft-delete) one LinkedIn account whose antidetect browser is already gone: destructive, protected (preview then confirm). It frees the LinkedIn member, so another team can connect it; a later sign-in in this team brings back the same sid with its history. An account whose browser is live is refused with 409 conflict (context.reason=account_has_browser, context.antidetect_browser_sid) and nothing changes: delete that browser with delete_antidetect_browser, which takes the account with it. The original of an account lent out is refused too (account_shared_out): recall the share first. The cascade fails the account\'s pending activity rows. A row already deleted answers already_deleted: true and changes nothing, so a call repeated after a lost answer is safe.',
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'DELETE', pathTemplate: '/api/linkedin-accounts/{sid}', sidParam: 'sid' },
+    operation: 'delete',
+    envelope: 'delete_cascade',
+    availability: 'ga',
+    dangerous: true,
+    inputSchema: McpCascadeDeleteRequestSchema('ln_ac_'),
+    outputSchema: McpCascadeDeleteResponse,
+    // Idempotent: the same call again answers already_deleted and changes nothing.
+    annotations: { title: 'Delete LinkedIn account', ...DANGER_IDEM },
   },
   {
     ...base,
