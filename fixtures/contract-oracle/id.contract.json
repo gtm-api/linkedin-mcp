@@ -1344,6 +1344,124 @@
                 ]
             }
         },
+        "BillingAccount": {
+            "domain": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\BillingAccountDomain",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "owner_user_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "whitelabel_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\Responses\\BillingAccountResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "owner_user_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "whitelabel_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "filter": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\BillingAccountFilter",
+                "fields": [
+                    "q",
+                    "sid",
+                    "whitelabel_sid",
+                    "created_at",
+                    "deleted_at"
+                ]
+            }
+        },
         "BillingPaddleCustomer": {
             "domain": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingPaddleCustomer\\BillingPaddleCustomerDomain",
@@ -4640,8 +4758,8 @@
                         "has_default": true
                     },
                     {
-                        "name": "credits_per_month",
-                        "type": "int",
+                        "name": "credits_usd_per_month",
+                        "type": "float",
                         "nullable": false,
                         "has_default": true
                     },
@@ -4711,8 +4829,8 @@
                         "has_default": true
                     },
                     {
-                        "name": "credits_per_month",
-                        "type": "int",
+                        "name": "credits_usd_per_month",
+                        "type": "float",
                         "nullable": false,
                         "has_default": true
                     },
@@ -6605,6 +6723,32 @@
                 }
             ]
         },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\Enums\\BillingAccountIncludeEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Access",
+                    "value": "access"
+                },
+                {
+                    "name": "Owner",
+                    "value": "owner"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\Enums\\BillingAccountSortableFieldEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "CreatedAt",
+                    "value": "created_at"
+                },
+                {
+                    "name": "Name",
+                    "value": "name"
+                }
+            ]
+        },
         "Gtm\\Lib\\Common\\Microservices\\Id\\BillingPaddleCustomer\\Enums\\BillingPaddleCustomerSortableFieldEnum": {
             "backing": "string",
             "cases": [
@@ -7361,6 +7505,27 @@
                 }
             ]
         },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\MoneyAppSource\\Enums\\MoneyAppSourceSubscriptionKindEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Paddle",
+                    "value": "paddle"
+                },
+                {
+                    "name": "Trial",
+                    "value": "trial"
+                },
+                {
+                    "name": "Comp",
+                    "value": "comp"
+                },
+                {
+                    "name": "Other",
+                    "value": "other"
+                }
+            ]
+        },
         "Gtm\\Lib\\Common\\Microservices\\Id\\Notification\\Enums\\NotificationChannelEnum": {
             "backing": "string",
             "cases": [
@@ -7589,8 +7754,16 @@
                     "value": "linkedin_account_recruiter_sign_in_needed"
                 },
                 {
+                    "name": "LinkedinAccountRecruiterAcknowledgementNeeded",
+                    "value": "linkedin_account_recruiter_acknowledgement_needed"
+                },
+                {
                     "name": "CloudBrowserSignInLink",
                     "value": "cloud_browser_sign_in_link"
+                },
+                {
+                    "name": "MailboxSignInLink",
+                    "value": "mailbox_sign_in_link"
                 },
                 {
                     "name": "EmailBoxReady",
@@ -7712,6 +7885,10 @@
                 {
                     "name": "Reuse",
                     "value": "reuse"
+                },
+                {
+                    "name": "ResourceWithdrawn",
+                    "value": "resource_withdrawn"
                 }
             ]
         },
@@ -14344,7 +14521,7 @@
             "internal": false,
             "request_class": null,
             "rules": null,
-            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+            "rules_reason": "the action takes no request object"
         },
         {
             "method": "POST",
@@ -22397,6 +22574,413 @@
         },
         {
             "method": "GET",
+            "uri": "export/subscriptions",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "subscriptions",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": "App\\Export\\Requests\\ExportPageRequest",
+            "rules": [
+                {
+                    "field": "updated_after",
+                    "rules": [
+                        "required_without:cursor",
+                        "nullable",
+                        "string",
+                        "date"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:512"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 512,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "GET",
+            "uri": "export/subscriptions/{sid}",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "subscription",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action takes no request object"
+        },
+        {
+            "method": "GET",
+            "uri": "export/team-daily-states",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "teamDailyStates",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": "App\\Export\\Requests\\ExportDayRequest",
+            "rules": [
+                {
+                    "field": "day",
+                    "rules": [
+                        "required",
+                        "string",
+                        "date_format:Y-m-d"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:512"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 512,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "GET",
+            "uri": "export/teams",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "teams",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": "App\\Export\\Requests\\ExportPageRequest",
+            "rules": [
+                {
+                    "field": "updated_after",
+                    "rules": [
+                        "required_without:cursor",
+                        "nullable",
+                        "string",
+                        "date"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:512"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 512,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "GET",
+            "uri": "export/teams/{sid}",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "team",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action takes no request object"
+        },
+        {
+            "method": "GET",
+            "uri": "export/transactions",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "transactions",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": "App\\Export\\Requests\\ExportPageRequest",
+            "rules": [
+                {
+                    "field": "updated_after",
+                    "rules": [
+                        "required_without:cursor",
+                        "nullable",
+                        "string",
+                        "date"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:512"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 512,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "GET",
+            "uri": "export/transactions/{sid}",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "transaction",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action takes no request object"
+        },
+        {
+            "method": "GET",
+            "uri": "export/users",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "users",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": "App\\Export\\Requests\\ExportPageRequest",
+            "rules": [
+                {
+                    "field": "updated_after",
+                    "rules": [
+                        "required_without:cursor",
+                        "nullable",
+                        "string",
+                        "date"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "cursor",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:512"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 512,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "GET",
+            "uri": "export/users/{sid}",
+            "controller": "App\\Export\\Controllers\\ExportController",
+            "action": "user",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action takes no request object"
+        },
+        {
+            "method": "GET",
             "uri": "external/uploads/{token}",
             "controller": "App\\Entities\\MediaUpload\\ExternalMediaUploadController",
             "action": "show",
@@ -22479,6 +23063,91 @@
             "request_class": null,
             "rules": null,
             "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "POST",
+            "uri": "internal/email-account-directory/held-on-another-server",
+            "controller": "App\\Entities\\EmailAccountDirectory\\InternalEmailAccountDirectoryController",
+            "action": "heldOnAnotherServer",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": "App\\Entities\\EmailAccountDirectory\\Requests\\EmailAccountDirectoryHeldOnAnotherServerRequest",
+            "rules": [
+                {
+                    "field": "team_sid",
+                    "rules": [
+                        "required",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "email_box_sid",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "starts_with:em_bx_",
+                        "size:18"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "addresses",
+                    "rules": [
+                        "required",
+                        "array",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "array",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "addresses.*",
+                    "rules": [
+                        "required",
+                        "string",
+                        "max:320"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 320,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
         },
         {
             "method": "POST",
@@ -22998,6 +23667,23 @@
         },
         {
             "method": "POST",
+            "uri": "internal/email-boxes/caller-key/verify",
+            "controller": "App\\Entities\\EmailBox\\InternalEmailBoxController",
+            "action": "verifyCallerKey",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "POST",
             "uri": "internal/email-boxes/gateway-map",
             "controller": "App\\Entities\\EmailBox\\InternalEmailBoxController",
             "action": "gatewayMap",
@@ -23052,6 +23738,23 @@
             "uri": "internal/email-boxes/{sid}",
             "controller": "App\\Entities\\EmailBox\\InternalEmailBoxController",
             "action": "update",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "POST",
+            "uri": "internal/email-boxes/{sid}/carry-secrets",
+            "controller": "App\\Entities\\EmailBox\\InternalEmailBoxController",
+            "action": "carrySecrets",
             "operation": null,
             "mass_action": false,
             "step_eligible": false,
@@ -23730,6 +24433,71 @@
                     "between": null
                 },
                 {
+                    "field": "from_team_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "returning",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "run_sid",
+                    "rules": [
+                        "required_with:from_team_sid",
+                        "nullable",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "dry_run",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "email_account_sids",
                     "rules": [
                         "required",
@@ -23800,6 +24568,23 @@
                 }
             ],
             "rules_reason": null
+        },
+        {
+            "method": "POST",
+            "uri": "internal/slots/move/settle",
+            "controller": "App\\Entities\\Team\\InternalTeamController",
+            "action": "settleSlotMove",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
         },
         {
             "method": "POST",
@@ -28191,6 +28976,57 @@
         },
         {
             "method": "POST",
+            "uri": "partner/teams/{sid}/email-accounts/move-in",
+            "controller": "App\\Http\\Controllers\\PartnerController",
+            "action": "moveEmailAccountsIn",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "GET",
+            "uri": "partner/teams/{sid}/email-accounts/moves/{runSid}",
+            "controller": "App\\Http\\Controllers\\PartnerController",
+            "action": "showEmailAccountsMove",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "POST",
+            "uri": "partner/teams/{sid}/email-accounts/moves/{runSid}/retry",
+            "controller": "App\\Http\\Controllers\\PartnerController",
+            "action": "retryEmailAccountsMove",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+        },
+        {
+            "method": "POST",
             "uri": "partner/teams/{sid}/email-servers/release",
             "controller": "App\\Http\\Controllers\\PartnerController",
             "action": "releaseEmailServers",
@@ -28347,6 +29183,7 @@
         "account_already_shared": "This account is already shared; recall the share before sharing it again.",
         "account_currently_shared": "This account is shared out right now; recall the share before transferring it.",
         "account_erasure_pending": "This account is deactivated and waiting for erasure; use the cancel link in the deactivation email to sign in again.",
+        "account_not_movable": "A hosted mailbox cannot be moved: its mail lives only on the server it was created on (context.email_account_sids).",
         "account_not_shareable": "The channel refused to lend this account (see context.detail): it is not in a state that can be handed over.",
         "account_not_transferable": "The channel refused to transfer this account (see context.reason): it is not in a state that can be handed over.",
         "acme_unreachable": "The certificate authority did not answer; retry in a minute.",
@@ -28365,6 +29202,7 @@
         "domain_already_active": "This domain already has an active certificate.",
         "domain_bound_other_team": "This hostname is already a tracking domain of another workspace.",
         "domain_required": "domain is required.",
+        "email_account_already_in_team": "The workspace that receives already holds some of these mailboxes under a sid of its own (context.email_account_sids): the same address. Leave them out, or delete them there first.",
         "email_account_on_another_box": "Some of these mailboxes are on a different email server than the one named as the source.",
         "email_box_already_on_plan": "This email server is already on that plan.",
         "email_box_already_provisioned": "The failed operation of this email server is a build (context.run), and the server was built and has served since, so the build is not run again on it. Nothing was changed.",
@@ -28378,14 +29216,21 @@
         "email_box_not_billed": "No live subscription pays for this email server, so its plan cannot be changed; restore the subscription first.",
         "email_box_not_ready": "The email server that holds this mailbox is not active right now.",
         "email_box_not_replaceable": "The box named in replaces_email_box_sid is not the workspace's single live box (or is not active or suspended), so it cannot be replaced.",
+        "email_box_not_replacing": "A box takes keys only from the box it replaces (a migrate's new box from the old one), and from_email_box_sid names another box. Nothing was carried.",
         "email_box_not_serving": "Settings can be copied from a server that is running; {field} names one that is not.",
         "email_box_purchase_in_progress": "An email server purchase of this workspace has not finished, so this one was not started and nothing was charged for it. Search the servers in a minute: the same purchase asked again is answered with its server. When context.retry_after is set, an earlier purchase of the same name, plan and location stopped half-way; if its server is not there by that time, buy again.",
+        "email_box_run_refused": "The move was not started (context.detail). Nothing was moved.",
+        "email_box_runs_unavailable": "The email server runs could not be read or queued just now, so nothing was started or released. Ask again in a minute.",
+        "email_box_secrets_missing": "The box this one replaces holds no value for the keys in context.missing, so nothing was carried.",
+        "email_box_secrets_not_carried": "This box replaces another one and its bundle does not carry that box's keys, so no machine is armed for it: write its bundle through carry-secrets first.",
         "email_box_unaddressable": "This box is not live or has no hostname and access key yet, so it cannot be addressed.",
+        "email_move_unfinished": "Mailboxes of this workspace are in the middle of a move, between two workspaces or between two of its email servers (context.run_sids). Finish it first: read each move and resume a failed one with its retry.",
         "email_server_out_of_stock": "No machine for this email server plan is in stock right now (context.plan, and context.location for a new server). Nothing was charged; try again later or choose another plan.",
         "email_server_price_missing": "The billing catalog has no price for this email server plan yet; try again later.",
         "email_server_stock_unknown": "Whether a machine for this email server plan is in stock could not be checked just now. Nothing was charged; try again in a minute.",
         "email_servers_not_offered": "Email servers cannot be bought on this deployment yet.",
         "email_taken": "An account with this email already exists; sign in and connect the agent from the app instead.",
+        "external_ref_reused": "This reference already names another move (context.run_sid), with other workspaces, servers or mailboxes. Use a new reference for a new move.",
         "handover_in_flight": "A handover of this account is already in progress; wait for it to finish.",
         "holder_team_unavailable": "The receiving workspace does not exist or is not active.",
         "hostname_being_removed": "This hostname is still being taken off the edge after its tracking domain was deleted; try again in a few minutes.",
@@ -28417,6 +29262,7 @@
         "quantity_must_be_positive": "quantity must be 1 or more.",
         "report_end_not_supported": "Only a share reports its end; a transfer completes on its own.",
         "requester_has_no_email": "The requester's account has no email to reply to; add one before opening a support request.",
+        "run_not_failed": "Only a failed move is resumed; this one is context.status.",
         "scheduled_change_is_not_cancel": "The scheduled change on this subscription is not a cancellation, so there is no cancellation to undo.",
         "share_not_active": "This share is not active, so it cannot be recalled or returned.",
         "sid_names_another_hostname": "This tracking domain is registered under another hostname; a tracking domain keeps the hostname it was made with.",
@@ -28428,6 +29274,7 @@
         "team_already_has_subscription": "This workspace already has a subscription applied; cancel or replace it first.",
         "team_partner_managed": "This workspace is managed by a partner; billing changes come through the partner.",
         "team_unavailable": "That workspace does not exist or was deleted.",
+        "teams_of_different_partners": "Mailboxes move between two workspaces only when the same partner manages both; these two are not one partner's. Nothing was moved.",
         "too_many_splits": "group_by would produce more than 500 groups; narrow the filter or split on a field with fewer values.",
         "tracking_edge_not_configured": "Custom tracking domains are not available on this deployment yet.",
         "unknown_filter_operator": "{field} uses an operator this filter does not know; use eq, in or is_null."

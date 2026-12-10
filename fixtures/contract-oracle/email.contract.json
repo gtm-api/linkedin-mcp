@@ -14771,6 +14771,23 @@
                     "between": null
                 },
                 {
+                    "field": "run_sid",
+                    "rules": [
+                        "required_with:to_team_sid",
+                        "nullable",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "email_account_sids",
                     "rules": [
                         "required",
@@ -14798,6 +14815,25 @@
                     ],
                     "required": true,
                     "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "to_team_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18",
+                        "different:team_sid"
+                    ],
+                    "required": false,
+                    "nullable": true,
                     "type": "string",
                     "in": null,
                     "min": null,
@@ -14859,6 +14895,23 @@
                     "between": null
                 },
                 {
+                    "field": "run_sid",
+                    "rules": [
+                        "required_with:to_team_sid",
+                        "nullable",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "email_account_sids",
                     "rules": [
                         "required",
@@ -14886,6 +14939,25 @@
                     ],
                     "required": true,
                     "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "to_team_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18",
+                        "different:team_sid"
+                    ],
+                    "required": false,
+                    "nullable": true,
                     "type": "string",
                     "in": null,
                     "min": null,
@@ -14947,6 +15019,23 @@
                     "between": null
                 },
                 {
+                    "field": "run_sid",
+                    "rules": [
+                        "required_with:to_team_sid",
+                        "nullable",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "email_account_sids",
                     "rules": [
                         "required",
@@ -14974,6 +15063,25 @@
                     ],
                     "required": true,
                     "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "to_team_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18",
+                        "different:team_sid"
+                    ],
+                    "required": false,
+                    "nullable": true,
                     "type": "string",
                     "in": null,
                     "min": null,
@@ -15035,6 +15143,23 @@
                     "between": null
                 },
                 {
+                    "field": "run_sid",
+                    "rules": [
+                        "required_with:to_team_sid",
+                        "nullable",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "email_account_sids",
                     "rules": [
                         "required",
@@ -15062,6 +15187,25 @@
                     ],
                     "required": true,
                     "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "to_team_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18",
+                        "different:team_sid"
+                    ],
+                    "required": false,
+                    "nullable": true,
                     "type": "string",
                     "in": null,
                     "min": null,
@@ -17487,9 +17631,10 @@
         }
     ],
     "error_catalog": {
+        "account_already_moving": "Another move already holds this mailbox; it can be moved again once that move has finished or has been undone.",
         "account_bound_other_team": "This mailbox is already connected in another workspace.",
         "account_has_queued_sends": "This mailbox has mail queued to go out on its current email server; it moves once the queue is empty (or the queued messages are cancelled).",
-        "account_moving": "This mailbox is being moved to another email server; it sends again once the move has finished.",
+        "account_moving": "This mailbox is being moved to another email server; it sends again, and can be changed or deleted, once the move has finished.",
         "account_not_active": "This email account is not active (see context.status), so it cannot send; reconnect it first.",
         "account_not_movable": "A hosted mailbox cannot be moved to another email server: its mail lives only on the server it was created on.",
         "account_not_searchable": "The mailbox cannot be searched at its provider right now: it is not active, or it is a hosted mailbox whose mirror already holds every message; reconnect it, or search the mirror with email-messages.search.",
@@ -17541,11 +17686,15 @@
         "mail_host_unresolvable": "{field} is not a host name or address that resolves; check the spelling.",
         "mailbox_not_found": "The grant application cannot reach this mailbox: no such user in the Workspace or tenant the grant covers (check the address, or that the service account key is the one Google knows).",
         "message_not_outbound": "Only a message this mailbox sent can be checked for having gone out; this one was received.",
-        "move_bundle_other_team": "The move bundle was exported for another workspace.",
+        "move_bundle_other_run": "The move bundle was sealed by another run than the one that asks: a bundle is opened only by the run that exported it.",
+        "move_bundle_other_team": "The move bundle was exported for another workspace, or for a move this call does not name: a bundle is opened only by the pair of workspaces it was sealed for.",
+        "move_bundle_unexpected_account": "The move bundle carries a mailbox the run did not name; nothing of it was taken.",
         "move_bundle_unreadable": "The move bundle cannot be read on this server (a different key, or not a bundle); export it again with the transfer_key both servers are given.",
         "move_key_not_configured": "This deployment has no internal key to seal a move bundle with; pass a transfer_key.",
-        "move_oauth_app_missing": "The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it.",
-        "move_target_row_conflict": "A mailbox with this sid already exists on the target server and is not the one being moved (deleted, or another workspace's).",
+        "move_oauth_app_missing": "The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it. Between two workspaces the receiving one must hold its own registration of the same application (the same provider and client id).",
+        "move_row_invalid": "The move bundle's row of this mailbox is not one this server can store; the mailbox was not taken and stays where it was.",
+        "move_target_holds_mailbox": "The receiving workspace already holds this mailbox under another sid (the same address or the same provider account); it was not moved in a second time.",
+        "move_target_row_conflict": "A mailbox with this sid already exists on the target server and is not the one being moved (deleted, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server).",
         "no_mailbox_license": "This Microsoft account has no mailbox (no Exchange license), so there is nothing to connect.",
         "not_this_message": "{field} names the activity_log_sid of an earlier attempt of this same message (the same client_reference and recipients, or without a key the same content and recipients) that is in doubt; this one is not.",
         "nothing_to_move": "None of the named mailboxes can move to another email server; context.refused says why for each.",
