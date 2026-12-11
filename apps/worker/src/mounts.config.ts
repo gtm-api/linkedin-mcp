@@ -145,6 +145,7 @@ export const MOUNTS: MountConfig[] = [
     selectors: [
       p('linkedin_conversations'),
       p('linkedin_messages'),
+      { kind: 'exclude', name: 'get_linkedin_conversations_with_person' },
       { kind: 'exclude', name: 'edit_linkedin_message_on_linkedin' },
       { kind: 'exclude', name: 'start_linkedin_group_member_conversation' },
       // Recruiter writes and live reads run on the recruiter mount. Stored
@@ -156,6 +157,13 @@ export const MOUNTS: MountConfig[] = [
     ],
     // Keep the page opener on the same mount as the follow-up send.
     maxTools: 29,
+    facade: 'none',
+  },
+  {
+    path: '/mcp/linkedin/conversations',
+    name: 'gtm-linkedin-conversations',
+    instructions: 'Find basic LinkedIn conversations with one person directly in an account mailbox. Use the returned conversation sid on the messaging mount to read messages or reply.',
+    selectors: [{ kind: 'tool', name: 'get_linkedin_conversations_with_person' }],
     facade: 'none',
   },
   {

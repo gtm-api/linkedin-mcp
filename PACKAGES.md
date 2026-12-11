@@ -25,7 +25,7 @@ still calls. Two of gtm's own joined them on 2026-11-12, the email-boxes `previe
 section says which and why), 36 in all. So a row below reads **defined (served)** where the two differ,
 and a mount's count is what it serves.
 
-## mcp.linkedin: 14 mounts / 210 tools
+## mcp.linkedin: 15 mounts / 211 tools
 
 > 2026-07-24 service split: `linkedin-tracked-posts` / `-comments` / `-engagements` / `-searches` /
 > `-search-results` left this backend for `gs.service.signals`, and the outbound authoring verbs
@@ -38,7 +38,8 @@ and a mount's count is what it serves.
 |---|---|---|---|---|
 | accounts | `/mcp/linkedin/accounts` | linkedin_accounts (26 of 38; skill endorsements are on content, Recruiter reads and selectors on recruiter, event and page invitations on network, and group membership on groups), linkedin_account_smart_limits (3) | 29 | ✅ (budget **29**, at cap) |
 | account_monitor | `/mcp/linkedin/account-monitor` | linkedin_account_snapshots (1), linkedin_benchmarks (1), linkedin_account_quota_hits (1), linkedin_account_block_log (1), linkedin_account_activity_log (2), linkedin_account_sync_runs (3) | 9 | ✅ |
-| messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of 16), linkedin_messages (15 of 19). Recruiter operations, editing and the group member opener have their own mounts. | 29 | ✅ (budget **29**, at cap) |
+| messaging | `/mcp/linkedin/messaging` | linkedin_conversations (14 of 17), linkedin_messages (15 of 19). Recipient lookup, Recruiter operations, editing and the group member opener have their own mounts. | 29 | ✅ (budget **29**, at cap) |
+| conversations | `/mcp/linkedin/conversations` | `get_linkedin_conversations_with_person` from linkedin_conversations | 1 | ✅ |
 | message_actions | `/mcp/linkedin/message-actions` | `edit_linkedin_message_on_linkedin` from linkedin_messages | 1 | ✅ |
 | recruiter | `/mcp/linkedin/recruiter` | the LinkedIn Recruiter messenger (the third `messenger_type`, 2026-09-03), mounted by tool selector: 4 from linkedin_accounts (get-my-recruiter-seat, get-my-hiring-projects, get-my-recruiter-contracts, select-recruiter-contract) + 2 from linkedin_conversations (sync-my-recruiter-conversations, get-my-latest-recruiter) + 3 from linkedin_messages (get-my-latest-recruiter, send-recruiter, and check-sent, which is served on messaging too). Stored recruiter rows stay searchable on messaging (filter.messenger_type = recruiter) | 9 | ✅ |
 | network | `/mcp/linkedin/network` | linkedin_connections (6), linkedin_connection_requests (7), linkedin_connection_invitations (6), linkedin_followers (3), plus the event invitation, page-follow invitation and group membership request from linkedin_accounts | 25 | ✅ |

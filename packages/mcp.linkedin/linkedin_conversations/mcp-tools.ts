@@ -1,8 +1,8 @@
 // Entity: LinkedIn Conversation (gtm.service.linkedin)
 // Source of truth: product/research/gtm.service.linkedin/entities/linkedin_conversations.md
 // Format: registry v2, where each tool carries route metadata so the generic
-// dispatcher can drive it. 14 tools (the linkedin-conversations route group);
-// they share the /mcp/linkedin/messaging mount with linkedin-messages.
+// dispatcher can drive it. The worker splits these tools across the messaging,
+// conversations and recruiter mounts.
 
 import { z } from 'zod';
 import type { ToolDefinition } from '@gtm/mcp-runtime/types';
@@ -246,6 +246,36 @@ export const linkedinConversationsTools: ToolDefinition[] = [
     inputSchema: z.object({ linkedin_account_sid: ACCOUNT_SID, ...usageMetaField }),
     outputSchema: McpAsyncActionResponse(LinkedinConversation),
     annotations: { title: 'Sync my Sales Navigator conversations', ...ACT },
+  },
+  {
+    ...base,
+    name: 'get_linkedin_conversations_with_person',
+    mount: 'linkedin.conversations',
+    description:
+      'Ask LinkedIn for the basic-messenger conversations between one team account and one person. Supply linkedin_account_sid and at least one person identifier, preferably ln_id. Refreshes only matching threads and returns their stored sids in LinkedIn order. No cursor or message bodies. An empty list means LinkedIn returned no matches. Pass items[].item.sid as linkedin_conversation_sid to get_my_latest_linkedin_messages to read a thread.',
+    toolClass: 'typical',
+    route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-conversations/get-with-person' },
+    operation: 'action',
+    envelope: 'search',
+    availability: 'ga',
+    dangerous: false,
+    pacedBucket: 'self_account_sync',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({
+      linkedin_account_sid: ACCOUNT_SID,
+      ln_id: z.string().max(128).nullable().optional().describe('LinkedIn profile ID of the other person (ACoAA…).'),
+      sn_id: z.string().max(128).nullable().optional().describe('Sales Navigator ID of the same person.'),
+      recruiter_id: z.string().max(128).nullable().optional().describe('Recruiter profile ID of the same person.'),
+      ln_member_id: z.string().max(64).nullable().optional().describe('Member number, as digits or urn:li:member:<n>.'),
+      public_identifier: z.string().max(2048).nullable().optional().describe('Profile slug, link or ID. Resolution may require one extra profile read on this account.'),
+      ...usageMetaField,
+    }),
+    outputSchema: McpSearchResponse(LinkedinConversation).extend({
+      target_resolved_via: z.enum(['ledger', 'corpus', 'browser']).nullable()
+        .describe('How the recipient profile ID was found. Null when supplied directly. Only browser costs an extra profile read.'),
+    }),
+    annotations: { title: 'Find LinkedIn conversations with a person', ...LIVE_READ },
   },
   {
     ...base,
