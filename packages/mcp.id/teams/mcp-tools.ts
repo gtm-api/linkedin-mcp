@@ -1,7 +1,7 @@
 // Entity: Team (gtm.service.id)
 // Source of truth: product/research/gtm.service.id/entities/teams.md
 // Format: registry v2. Each tool carries route metadata so the generic
-// dispatcher can drive it. 6 tools (the teams route group), mounted on
+// dispatcher can drive it. The teams route group is registered on
 // id.identity alongside users / team-members / sessions; delete and
 // transfer-ownership REST only since 2026-11-06 (surface api, the shared
 // contract with gs.mcp: a cascade with no return and an owner's gesture, each
@@ -98,6 +98,23 @@ const base = {
 } as const;
 
 export const teamsTools: ToolDefinition[] = [
+  {
+    ...base,
+    name: 'get_team_creation_capacity',
+    description: 'Check whether the signed-in owner can create another free workspace. The create request checks the allowance again. Requires can_manage_teams.',
+    toolClass: 'typical',
+    route: { service: 'id', method: 'POST', pathTemplate: '/api/teams/creation-capacity' },
+    operation: 'action',
+    envelope: 'action',
+    availability: 'ga',
+    dangerous: false,
+    surface: 'api',
+    massAction: false,
+    scheduleRequired: false,
+    inputSchema: z.object({ ...usageMetaField }),
+    outputSchema: McpActionResponse(z.null(), z.object({ free_available: z.boolean() })),
+    annotations: { title: 'Check free workspace allowance', ...RO },
+  },
   {
     ...base,
     name: 'search_teams',

@@ -136,7 +136,7 @@ export const billingSubscriptionsTools: ToolDefinition[] = [
     ...base,
     name: 'create_billing_subscription_checkout',
     description:
-      'Start a self-serve purchase of a subscription. DANGEROUS (charges money): it pre-creates a billed Paddle transaction and returns a hosted checkout_url the buyer pays in the Paddle overlay (server-side preview→commit gate applies). Resolves the bracket price for the requested slot count, optionally applies to team_sid on activation (omit to buy floating), and can bundle add-ons in the same checkout. The real subscription row is born on the billing-subscriptions.activated webhook; poll get/search afterwards. Requires billing.manage.',
+      'Start a subscription purchase in the Paddle overlay. The buyer confirms the charge for the selected slot count and any add-ons. Pass team_sid to apply the subscription to an existing workspace. Pass new_team_name to reserve a workspace that will be created after payment. Omit both to buy a floating subscription. Requires can_manage_billing. Creating a workspace also requires can_manage_teams.',
     toolClass: 'complex',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/billing-subscriptions/create-checkout' },
     operation: 'action',
@@ -149,14 +149,26 @@ export const billingSubscriptionsTools: ToolDefinition[] = [
     inputSchema: z.object({
       price_sid: PRICE_SID,
       quantity: z.number().int().min(1).describe('Slots to buy on the base plan line; must fall inside the price bracket.'),
-      team_sid: TEAM_SID.optional().describe('Apply to this team on activation; omit / null to buy floating.'),
+      team_sid: TEAM_SID.nullable().optional().describe('Existing workspace to receive the subscription. Omit or pass null when supplying new_team_name.'),
+      new_team_name: z.string().min(1).max(255).optional().describe('Name of the workspace to create after payment. Choose a paid plan and omit team_sid or set it to null.'),
       addons: z.array(z.object({
         price_sid: PRICE_SID,
         quantity: z.number().int().min(1),
       })).optional().describe('Optional add-on items bought in the same checkout (one Paddle transaction).'),
       ...usageMetaField,
     }),
-    outputSchema: McpActionResponse(BillingSubscription),
+    outputSchema: McpActionResponse(z.null(), z.object({
+      checkout_url: z.string().nullable(),
+      paddle_transaction_id: z.string().nullable(),
+      client_side_token: z.string().nullable(),
+      paddle_environment: z.string().describe('Paddle.js uses sandbox or production.'),
+      new_team_sid: TEAM_SID.optional().describe('Reserved workspace sid for new_team_name. Poll for this sid after payment.'),
+      pending: z.object({
+        expected_completion_seconds: z.number(),
+        webhook_events: z.array(z.string()),
+        polling_hint: z.string(),
+      }),
+    })),
     annotations: { title: 'Create subscription checkout', ...DANGER },
   },
   {
