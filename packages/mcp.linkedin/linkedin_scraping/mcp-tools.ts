@@ -945,8 +945,10 @@ const LinkedinPostPreview = z.object({
   content: z.string().nullable(),
   posted_at: z.string().nullable(),
   reactions_count: z.number().int().nullable(),
-  comments_count: z.number().int().nullable(),
-  reshares_count: z.number().int().nullable(),
+  comments_count: z.number().int().nullable()
+    .describe('The comments the search result card counts, replies included as LinkedIn counts them. Null only when LinkedIn\'s page carries no count for the post or the executing browser runs an older plugin; 0 is a real zero.'),
+  reshares_count: z.number().int().nullable()
+    .describe('The reposts the search result card counts. Null only when LinkedIn\'s page carries no count for the post or the executing browser runs an older plugin; 0 is a real zero.'),
 }).passthrough();
 
 const LinkedinCommenterPreview = z.object({
@@ -961,7 +963,7 @@ const LinkedinCommenterPreview = z.object({
   posted_at: z.string().nullable(),
   reactions_count: z.number().int().describe('SUM of every reaction bucket on the comment, not a like count.'),
   comment_permalink: z.string().nullable().describe('Public deep link to this comment.'),
-  replies_count: z.number().int().describe('How many replies the comment has. A COUNT ONLY: this verb queries the post\'s comment list and fetches no replies, so there is no way to read them and no replies array to ask for.'),
+  replies_count: z.number().int().describe('How many replies the comment has, as a count: the row carries no replies array. Read the replies themselves with scrape_linkedin_get_comment_replies, by this row\'s comment_ln_id.'),
   impressions_count: z.number().int().nullable()
     .describe('How many times LinkedIn showed the comment. LinkedIn tells it for the executing account\'s OWN comments only, so the field is null on everyone else\'s comment: null means "not ours", not zero.'),
   is_pinned: z.boolean(),
@@ -1500,7 +1502,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_search_posts',
     description:
-      'LinkedIn content search: find POSTS by keywords, recency or author. The discovery front door for post-engagement plays (feed the returned post_ln_id into the commenters / reactors / resharers tools). Addressed EITHER by `filters` (keywords REQUIRED) OR by a pasted /search/results/content/ `url`, which the node parses back into the same filter object: exactly one of the two, never both, never neither. CURSOR paginated, unlike every other search here: feed paging.next_cursor back verbatim and size the page with page_size. A page is the end only when LinkedIn itself answers that the window is empty; an answer the platform cannot read is refused (503 linkedin_page_unreadable, retry in a minute), never returned as an empty page.',
+      'LinkedIn content search: find POSTS by keywords, recency or author. The discovery front door for post-engagement plays (feed the returned post_ln_id into the commenters / reactors / resharers tools). Addressed EITHER by `filters` (keywords REQUIRED) OR by a pasted /search/results/content/ `url`, which the node parses back into the same filter object: exactly one of the two, never both, never neither. CURSOR paginated, unlike every other search here: feed paging.next_cursor back verbatim and size the page with page_size. A page is the end only when LinkedIn itself answers that the window is empty; an answer the platform cannot read is refused (503 linkedin_page_unreadable, retry in a minute), never returned as an empty page. Each row carries reactions_count, comments_count and reshares_count as the result card counts them, so a post nobody commented on can be skipped before its comments are read.',
     toolClass: 'typical',
     route: rt('search-posts'),
     operation: 'action',
@@ -1527,7 +1529,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     ...base,
     name: 'scrape_linkedin_get_post_comments',
     description:
-      'Direct LinkedIn read (bypasses our DB): one page of the COMMENTS on ONE post, live. This is the only comments read there is - a row carries the comment AND the person who wrote it (content, posted_at, comment_permalink, reactions_count, replies_count, is_pinned, is_edited + member id, nickname, name, headline), annotated with is_own, so reading "what was written" and "who commented" is a single call and never two. Target any post by URL, activity URN, or the backend urn a company-page post / newsletter issue / group thread carries (share, ugcPost, groupPost) in post. Top-level comments only: replies are not on this wire at all, replies_count is a count. Order with sort_order; one wire page per call, page on with cursor.',
+      'Direct LinkedIn read (bypasses our DB): one page of the COMMENTS on ONE post, live. This is the only comments read there is - a row carries the comment AND the person who wrote it (content, posted_at, comment_permalink, reactions_count, replies_count, is_pinned, is_edited + member id, nickname, name, headline), annotated with is_own, so reading "what was written" and "who commented" is a single call and never two. Target any post by URL, activity URN, or the backend urn a company-page post / newsletter issue / group thread carries (share, ugcPost, groupPost) in post. Top-level comments only: replies_count is a count; scrape_linkedin_get_comment_replies reads the replies by comment_ln_id. Order with sort_order; one wire page per call, page on with cursor. A post LinkedIn has no comment thread for answers 404 target_not_found, not recoverable; one published moments ago can answer so for its first minutes.',
     toolClass: 'complex',
     route: rt('get-post-comments'),
     operation: 'action',
@@ -1541,12 +1543,12 @@ export const linkedinScrapingTools: ToolDefinition[] = [
       post: z.string().max(512).describe('The post, named any way you have it. LinkedIn files a post\'s comments under its social thread (the ugcPost or groupPost urn for those posts, the activity urn for a share post) and a wrong key fails quietly: the activity urn of a ugcPost post reads an EMPTY list newest-first and a first page with total 0 and no next cursor by relevance (live 2026-09-16), a share urn reads empty. So a `urn:li:ugcPost:<id>` or `urn:li:groupPost:<group>-<post>`, or a link carrying one (a `-ugcPost-<id>-` share link), is the thread and reads in one wire page; an `urn:li:activity:<id>` (bare, in a feed permalink or in a `/posts/<slug>-activity-<id>-<hash>` share link) or a `urn:li:share:<id>` costs one post read first (cached 7 days, so only the first call on a post pays it). result.post.post_ln_id is the urn the list was read by: page on with it to skip the read. A linkedin.com link with no id in it (a bare slug URL) adds one more page load to find the urn. An `lnkd.in` shortlink (the form Copy link to post mints) is expanded server-side and its slug id lifted locally, one wire page like any id-carrying URL; one that expands to a non-LinkedIn target is refused 422 post_not_resolvable, and so is a post the read returns null for (deleted, or not visible to the executing account). The post does NOT need to be tracked or owned by you.'),
       page_size: z.number().int().min(1).max(100).optional().describe('Default 50; one wire page per call.'),
       sort_order: z.enum(['RELEVANCE', 'CHRONOLOGICAL', 'REVERSE_CHRONOLOGICAL']).optional().describe('Order of the comment list. RELEVANCE is LinkedIn\'s own default and what you get when this is omitted; REVERSE_CHRONOLOGICAL is "Most recent" in the UI, CHRONOLOGICAL walks oldest-first. Polling a watched post for new comments wants REVERSE_CHRONOLOGICAL, because under relevance a new comment is not guaranteed to be on page 1. A cursor belongs to the order it was issued under - do not resume a walk with a different sort_order.'),
-      cursor: z.string().nullable().optional().describe('Opaque resume token from paging.next_cursor; null = first page.'),
+      cursor: z.string().nullable().optional().describe('Opaque resume token from paging.next_cursor; null = first page. Not bound to the account that read the page before: any account resumes it.'),
       ...usageMetaField,
     }),
     outputSchema: McpActionResponse(z.null(), runResult(LinkedinCommenterPreview, CursorPaging, {
       post: ResolvedPost,
-      skipped_invalid_rows: z.number().int().describe('Wire comments with urn=null / no decodable author skipped.'),
+      skipped_invalid_rows: z.number().int().describe('Wire comments with urn=null / no decodable author skipped; a comment written by a company page has no member id and is counted here.'),
     })),
     annotations: { title: 'Scrape post comments', ...SCRAPE },
   },
@@ -1572,7 +1574,7 @@ export const linkedinScrapingTools: ToolDefinition[] = [
     outputSchema: McpActionResponse(z.null(), runResult(LinkedinCommenterPreview, CursorPaging, {
       post: ResolvedPost.describe('The activity the comment threads under (post_ln_id = urn:li:activity:<postId>), lifted off the comment urn.'),
       comment: z.object({ comment_ln_id: z.string() }).passthrough().describe('The comment the replies were read under, in the public urn form.'),
-      skipped_invalid_rows: z.number().int().describe('Wire replies with urn=null / no decodable author skipped.'),
+      skipped_invalid_rows: z.number().int().describe('Wire replies with urn=null / no decodable author skipped; a reply written by a company page has no member id and is counted here.'),
     })),
     annotations: { title: 'Scrape comment replies', ...SCRAPE },
   },
