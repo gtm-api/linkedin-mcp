@@ -31613,6 +31613,27 @@
             "rules_reason": null
         },
         {
+            "method": "DELETE",
+            "uri": "api/linkedin-accounts/{sid}",
+            "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
+            "action": "destroy",
+            "operation": "delete",
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [
+                "description",
+                "operation",
+                "requiredPermission"
+            ],
+            "required_permission": "can_manage_linkedin_accounts",
+            "internal": false,
+            "request_class": null,
+            "rules": null,
+            "rules_reason": "the action takes no request object"
+        },
+        {
             "method": "GET",
             "uri": "api/linkedin-accounts/{sid}",
             "controller": "App\\Entities\\LinkedinAccount\\LinkedinAccountController",
@@ -70947,6 +70968,7 @@
     "error_catalog": {
         "access_type_identity_mismatch": "{field} does not match access_type: an internal session carries no access key, an external one carries no connected user.",
         "account_bound_other_team": "This LinkedIn member is already connected in another workspace; one member lives in one workspace at a time.",
+        "account_has_browser": "This LinkedIn account still has its browser, so it is deleted with that browser: delete the browser (antidetect_browser_sid in the context), which stops the session and takes the account with it.",
         "account_missing_ln_id": "The LinkedIn account behind this call has no profile URN of its own yet, so it cannot address the wire; wait for its initial sync to finish (linkedin_accounts.ln_id fills on the first profile read).",
         "account_not_in_team": "That LinkedIn account is not usable here: it is missing, deleted, or belongs to another workspace.",
         "account_not_lendable": "This account cannot be lent: it has not completed its login yet.",

@@ -75,6 +75,11 @@ export const MOUNTS: MountConfig[] = [
       { kind: 'exclude', name: 'get_my_linkedin_group_connections' },
       { kind: 'exclude', name: 'invite_linkedin_members_to_group' },
       { kind: 'exclude', name: 'withdraw_linkedin_group_request' },
+      // The delete of an account whose browser is already gone (2026-12-10) rides
+      // on /mcp/linkedin/browsers beside delete_antidetect_browser: it is the
+      // account half of that delete, under its permission, and this mount is at
+      // its cap. The tool's own `mount` field says the same thing.
+      { kind: 'exclude', name: 'delete_linkedin_account' },
     ],
     // 26 -> 29 on 2026-09-22: set_linkedin_account_my_position (the About
     // section and the two profile images ride edit_linkedin_account_my_profile,
@@ -341,13 +346,16 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/linkedin/browsers',
     name: 'gtm-linkedin-browsers',
     instructions:
-      'GTM LinkedIn antidetect & cloud browser infrastructure: browsers (create / run / stop / delete / access keys), proxies (connectivity & location checks), logs, cloud-browser occupancy & sessions. Create/run/stop/delete are protected (preview → confirm). These verbs are SINGLE-browser. To act on MANY browsers under ONE approval - provision N, or run/stop/delete a set - do not loop the single verbs: author a mass action on /mcp/orchestration/mass-actions (scope generate for "create N", scope objects for run/stop/delete over existing browsers) and monitor the ma_ sid.',
+      'GTM LinkedIn antidetect & cloud browser infrastructure: browsers (create / run / stop / delete / access keys), proxies (connectivity & location checks), logs, cloud-browser occupancy & sessions, and the delete of a LinkedIn account whose browser is already gone (delete_linkedin_account; an account with a live browser goes with delete_antidetect_browser). Create/run/stop/delete are protected (preview → confirm). These verbs are SINGLE-browser. To act on MANY browsers under ONE approval - provision N, or run/stop/delete a set - do not loop the single verbs: author a mass action on /mcp/orchestration/mass-actions (scope generate for "create N", scope objects for run/stop/delete over existing browsers) and monitor the ma_ sid.',
     selectors: [
       p('antidetect_browsers'),
       p('antidetect_browser_proxies'),
       p('antidetect_browser_logs'),
       p('cloud_browsers'),
       p('cloud_browser_sessions'),
+      // Declared in linkedin_accounts (its route is /api/linkedin-accounts/{sid}),
+      // excluded from the accounts mount, served here (2026-12-10).
+      { kind: 'tool', name: 'delete_linkedin_account' },
     ],
     maxTools: 25,
     facade: 'none',
