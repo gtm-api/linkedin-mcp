@@ -107,7 +107,7 @@ const LinkedinAccount = z.object({
   // health summary echoed this field as "all active" while half the fleet was
   // signed out. The field READS like health and is not.
   status: LinkedinAccountStatus
-    .describe('Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it).'),
+    .describe('Platform lifecycle (onboarding phases and hold states), NOT health and NOT login state: a sender signed out of LinkedIn still reads "active" here. Login state lives on the bound browser, request include antidetect_browser and read its status (login_issue means signed out, restricted means signed out AND the public profile is gone from LinkedIn, so a re-login alone will not fix it; account_mismatch means signed in as ANOTHER LinkedIn member: sign that member out in the cloud browser, then sign in as this account).'),
 
   // Sharing linkage (sharing rework). Non-null only while the account is inside
   // a share; share_role says which side of it this row is.
@@ -243,7 +243,7 @@ const LinkedinAccountCounts = z.object({
   // a backend that predates the counter. Tighten to required once the linkedin
   // service with signed_out_count is on prod.
   signed_out_count: z.number().int().optional()
-    .describe('Accounts whose bound live browser sits in login_issue or restricted, meaning SIGNED OUT of LinkedIn. Non-zero says senders need attention even when every item shows status "active" (that field is lifecycle, not login state). Attribute per row via include antidetect_browser.'),
+    .describe('Accounts whose bound live browser sits in login_issue, restricted or account_mismatch, meaning SIGNED OUT of LinkedIn (account_mismatch: signed in as another LinkedIn member instead). Non-zero says senders need attention even when every item shows status "active" (that field is lifecycle, not login state). Attribute per row via include antidetect_browser.'),
   // Optional for the same deploy-order reason as signed_out_count.
   restricted_count: z.number().int().optional()
     .describe('The subset of signed_out_count whose browser sits in restricted: right after the logout the platform read the public profile from another account and LinkedIn had none for the member, so the account is restricted (or closed) and a re-login alone will not bring it back. Tell the user to sort it out with LinkedIn first.'),
@@ -845,7 +845,7 @@ const LinkedinAccountInclude = z.enum([
   'linkedin_conversations_counts',
   'linkedin_followers_counts',
   'initial_sync',
-]).describe('antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; also error_reason, logout_count, last_logout_at). The account item alone cannot answer "is this sender signed in": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day\'s reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck.');
+]).describe('antidetect_browser carries the sender LOGIN and runtime state (browser status login_issue means signed out of LinkedIn, restricted means signed out and the public profile is gone, a LinkedIn restriction; account_mismatch means signed in as another LinkedIn member, whom error_reason names; also error_reason, logout_count, last_logout_at). The account item alone cannot answer "is this sender signed in": its status field is lifecycle. Health data: linkedin_account_smart_limits (budgets and holds), linkedin_account_snapshot (latest warmup score), linkedin_account_quota_hits / linkedin_account_block_log (last 50 incident rows each), *_counts (child tallies). initial_sync is the first sync of a new account, null once it is done: state (syncing | waiting_for_reads = the day\'s reads are used and it goes on by itself at resumes_at | waiting_for_browser = start the browser or sign in again), conversations_synced, estimated_completion_at and estimated_days_left (0 = today; both null in the first minutes and while the browser is down). A large account takes days on purpose: reading it in one go is not safe, so the platform paces it. Until it is done outbound verbs wait and the limits are provisional, set when it finishes. Say that, not that something is stuck.');
 
 const LinkedinAccountSortable = z.enum([
   'created_at',
