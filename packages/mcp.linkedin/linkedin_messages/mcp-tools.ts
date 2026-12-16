@@ -592,6 +592,7 @@ export const linkedinMessagesTools: ToolDefinition[] = [
       ln_member_id: newThreadPerson.ln_member_id,
       subject: z.string().min(1).max(200).describe('InMail subject; 1..200 chars, required on both wires.'),
       text: z.string().min(1).max(1900).describe('InMail body; 1..1900 chars, \\n line breaks. Sent verbatim: the platform renders no merge fields, a {{first_name}} goes out as those braces.'),
+      inmail_intent: z.enum(['HIRE_FOR_OWN_COMPANY', 'HIRE_FOR_CLIENT']).optional().describe('New threads only. Use HIRE_FOR_OWN_COMPANY for your team or HIRE_FOR_CLIENT for a client. Omit to infer from the active Recruiter contract. Replies reject this field.'),
       attributes: z.array(z.object({
         start: z.number().int().min(0).describe('Offset into text in UTF-16 code units (JS String offsets).'),
         length: z.number().int().min(1).describe('Run length in UTF-16 code units; start + length must fit inside text.'),

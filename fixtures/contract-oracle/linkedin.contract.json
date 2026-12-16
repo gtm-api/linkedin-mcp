@@ -45577,6 +45577,25 @@
                     "between": null
                 },
                 {
+                    "field": "inmail_intent",
+                    "rules": [
+                        "sometimes",
+                        "string",
+                        "in:HIRE_FOR_OWN_COMPANY,HIRE_FOR_CLIENT"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "string",
+                    "in": [
+                        "HIRE_FOR_OWN_COMPANY",
+                        "HIRE_FOR_CLIENT"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "attributes",
                     "rules": [
                         "sometimes",
@@ -71059,6 +71078,7 @@
         "infrastructure_maintenance": "The automation fleet is in maintenance; browsers cannot be started until it ends.",
         "infrastructure_unavailable": "The automation infrastructure did not answer; retry in a minute.",
         "initial_sync_pending": "The account's initial sync has not finished; the latest-* reads work once it has.",
+        "inmail_intent_not_supported_in_thread": "Set inmail_intent only when opening a Recruiter thread. Omit it when replying.",
         "inmail_requires_premium": "InMail needs a Premium LinkedIn account and this one is not Premium; send a regular message, or send from a Premium account.",
         "invalid_base64": "{field} is not valid base64; encode the file bytes as standard or url-safe base64 without a data: prefix.",
         "invalid_group_by": "group_by names a field this metrics call cannot split on; use one of the fields the tool lists.",
