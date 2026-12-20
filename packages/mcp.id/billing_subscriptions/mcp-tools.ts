@@ -38,6 +38,10 @@ const TEAM_SID = z.string().length(18).startsWith('ts_tm_')
 
 const BillingSubscriptionStatusEnum = z.enum(['active', 'past_due', 'paused', 'canceled']);
 const BillingSubscriptionCollectionModeEnum = z.enum(['automatic', 'manual']);
+const BillingSubscriptionCancelReasonEnum = z.enum([
+  'not_using_enough', 'project_ended', 'switching_workspace', 'just_testing', 'too_expensive',
+  'another_tool', 'missing_feature', 'product_issues', 'linkedin_issues', 'other',
+]);
 
 // Loose item / counts schemas: full field set is tightened by the Stage-1
 // contract tests against live envelopes; passthrough keeps live responses valid.
@@ -351,7 +355,14 @@ export const billingSubscriptionsTools: ToolDefinition[] = [
     surface: 'api',
     massAction: false,
     scheduleRequired: false,
-    inputSchema: z.object({ sid: SID, ...usageMetaField }),
+    inputSchema: z.object({
+      sid: SID,
+      reason_key: BillingSubscriptionCancelReasonEnum.nullable().optional()
+        .describe('Why the customer cancels, one of the ten answers of the app. Pass what the person said; leave it out when they gave no reason.'),
+      explanation: z.string().max(1000).nullable().optional()
+        .describe('The reason in the customer\'s own words, up to 1000 characters. Needs reason_key.'),
+      ...usageMetaField,
+    }),
     outputSchema: McpActionResponse(BillingSubscription),
     annotations: { title: 'Cancel subscription', ...DANGER },
   },

@@ -16287,6 +16287,25 @@
                     "max": 255,
                     "size": null,
                     "between": null
+                },
+                {
+                    "field": "moved_with_email_account_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:em_ac_",
+                        "size:18",
+                        "prohibited_if:action,lift"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
                 }
             ],
             "rules_reason": null
@@ -17694,7 +17713,8 @@
         "move_oauth_app_missing": "The sign-in application this mailbox uses (context.email_oauth_app_sid) is not registered on the target server; register it there, or reconnect the mailbox through the platform application, then move it. Between two workspaces the receiving one must hold its own registration of the same application (the same provider and client id).",
         "move_row_invalid": "The move bundle's row of this mailbox is not one this server can store; the mailbox was not taken and stays where it was.",
         "move_target_holds_mailbox": "The receiving workspace already holds this mailbox under another sid (the same address or the same provider account); it was not moved in a second time.",
-        "move_target_row_conflict": "A mailbox with this sid already exists on the target server and is not the one being moved (deleted, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server).",
+        "move_target_row_conflict": "A mailbox with this sid already exists on the target server and is not the one being moved (deleted by a person, another workspace's, or a copy that still waits for the end of the move that took the mailbox away from this server).",
+        "move_target_unread": "The identity service did not say which server the moved mailboxes are on now, so nothing was deleted here; ask again in a minute.",
         "no_mailbox_license": "This Microsoft account has no mailbox (no Exchange license), so there is nothing to connect.",
         "not_this_message": "{field} names the activity_log_sid of an earlier attempt of this same message (the same client_reference and recipients, or without a key the same content and recipients) that is in doubt; this one is not.",
         "nothing_to_move": "None of the named mailboxes can move to another email server; context.refused says why for each.",

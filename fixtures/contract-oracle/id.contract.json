@@ -1462,6 +1462,329 @@
                 ]
             }
         },
+        "BillingAccountCreditMovement": {
+            "domain": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\BillingAccountCreditMovementDomain",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "kind",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "type",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reason",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "amount_usd",
+                        "type": "float",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "request_id",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "reference_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "lots",
+                        "type": "array",
+                        "nullable": false,
+                        "has_default": true
+                    },
+                    {
+                        "name": "detail",
+                        "type": "?array",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\Responses\\BillingAccountCreditMovementResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "kind",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "type",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reason",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "amount_usd",
+                        "type": "float",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "request_id",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "reference_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "lots",
+                        "type": "array",
+                        "nullable": false,
+                        "has_default": true
+                    },
+                    {
+                        "name": "detail",
+                        "type": "?array",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "filter": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\BillingAccountCreditMovementFilter",
+                "fields": [
+                    "sid",
+                    "type",
+                    "reason",
+                    "team_sid",
+                    "reference_sid",
+                    "created_at"
+                ]
+            }
+        },
+        "BillingAccountMember": {
+            "domain": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountMember\\BillingAccountMemberDomain",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "user_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "email",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountMember\\Responses\\BillingAccountMemberResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "user_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "email",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "filter": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountMember\\BillingAccountMemberFilter",
+                "fields": [
+                    "q",
+                    "sid",
+                    "user_sid",
+                    "email",
+                    "status",
+                    "created_at",
+                    "deleted_at"
+                ]
+            }
+        },
         "BillingPaddleCustomer": {
             "domain": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Id\\BillingPaddleCustomer\\BillingPaddleCustomerDomain",
@@ -2943,6 +3266,220 @@
             },
             "filter": null
         },
+        "Deletion": {
+            "domain": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\DeletionDomain",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "kind",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "subject_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "starts_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "letter_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "letter_sent_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "deletes_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "stops_it",
+                        "type": "array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "counts",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Values\\DeletionCountsValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "cleared_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "cleared_reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    }
+                ]
+            },
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Responses\\DeletionResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "kind",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "subject_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "starts_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "letter_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "letter_sent_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "deletes_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "stops_it",
+                        "type": "array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "label",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "counts",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Values\\DeletionCountsValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "cleared_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "cleared_reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    }
+                ]
+            },
+            "filter": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\DeletionFilter",
+                "fields": [
+                    "sid",
+                    "kind",
+                    "subject_sid",
+                    "status",
+                    "deletes_at"
+                ]
+            }
+        },
         "EmailAccountDirectory": {
             "domain": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Id\\EmailAccountDirectory\\EmailAccountDirectoryDomain",
@@ -4320,6 +4857,270 @@
                 ]
             }
         },
+        "ResourceTransfer": {
+            "domain": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\ResourceTransferDomain",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "from_billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "to_billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "end_reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "linkedin_accounts",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "mailboxes",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "inboxes_missing",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "requested_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "requested_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "answered_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "answered_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reminded_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reminders_sent",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "ended_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Responses\\ResourceTransferResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "from_billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "to_billing_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "end_reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "linkedin_accounts",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "mailboxes",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "inboxes_missing",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "requested_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "requested_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "answered_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "answered_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reminded_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reminders_sent",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "ended_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Values\\ResourceTransferActorValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
+            "filter": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\ResourceTransferFilter",
+                "fields": [
+                    "sid",
+                    "team_sid",
+                    "from_billing_account_sid",
+                    "to_billing_account_sid",
+                    "status",
+                    "created_at",
+                    "deleted_at"
+                ]
+            }
+        },
         "Session": {
             "domain": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Id\\Session\\SessionDomain",
@@ -4770,6 +5571,12 @@
                         "has_default": true
                     },
                     {
+                        "name": "email_package_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
                         "name": "created_at",
                         "type": "Carbon\\Carbon|string|null",
                         "nullable": true,
@@ -4838,6 +5645,12 @@
                         "name": "whitelabel",
                         "type": "int",
                         "nullable": false,
+                        "has_default": true
+                    },
+                    {
+                        "name": "email_package_sid",
+                        "type": "?string",
+                        "nullable": true,
                         "has_default": true
                     },
                     {
@@ -6723,6 +7536,112 @@
                 }
             ]
         },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\Enums\\BillingAccountCreditMovementIncludeEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Team",
+                    "value": "team"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\Enums\\BillingAccountCreditMovementReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "TopUp",
+                    "value": "top_up"
+                },
+                {
+                    "name": "Given",
+                    "value": "given"
+                },
+                {
+                    "name": "TakenBack",
+                    "value": "taken_back"
+                },
+                {
+                    "name": "TeamLeftPlan",
+                    "value": "team_left_plan"
+                },
+                {
+                    "name": "PaddleRefund",
+                    "value": "paddle_refund"
+                },
+                {
+                    "name": "PaddleChargeback",
+                    "value": "paddle_chargeback"
+                },
+                {
+                    "name": "PlanEnded",
+                    "value": "plan_ended"
+                },
+                {
+                    "name": "AccountClosed",
+                    "value": "account_closed"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\Enums\\BillingAccountCreditMovementSortableFieldEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "CreatedAt",
+                    "value": "created_at"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountCreditMovement\\Enums\\BillingAccountCreditMovementTypeEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Purchase",
+                    "value": "purchase"
+                },
+                {
+                    "name": "HandOut",
+                    "value": "hand_out"
+                },
+                {
+                    "name": "TakeBack",
+                    "value": "take_back"
+                },
+                {
+                    "name": "Refund",
+                    "value": "refund"
+                },
+                {
+                    "name": "Burn",
+                    "value": "burn"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountMember\\Enums\\BillingAccountMemberRoleEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Owner",
+                    "value": "owner"
+                },
+                {
+                    "name": "Admin",
+                    "value": "admin"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccountMember\\Enums\\BillingAccountMemberStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Invited",
+                    "value": "invited"
+                },
+                {
+                    "name": "Active",
+                    "value": "active"
+                }
+            ]
+        },
         "Gtm\\Lib\\Common\\Microservices\\Id\\BillingAccount\\Enums\\BillingAccountIncludeEnum": {
             "backing": "string",
             "cases": [
@@ -6733,6 +7652,18 @@
                 {
                     "name": "Owner",
                     "value": "owner"
+                },
+                {
+                    "name": "Plan",
+                    "value": "plan"
+                },
+                {
+                    "name": "Summary",
+                    "value": "summary"
+                },
+                {
+                    "name": "Whitelabel",
+                    "value": "whitelabel"
                 }
             ]
         },
@@ -7229,6 +8160,196 @@
                 {
                     "name": "Expiry",
                     "value": "expiry"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionClearedReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "PaidAgain",
+                    "value": "paid_again"
+                },
+                {
+                    "name": "CoveredAgain",
+                    "value": "covered_again"
+                },
+                {
+                    "name": "HandedOver",
+                    "value": "handed_over"
+                },
+                {
+                    "name": "TakenBack",
+                    "value": "taken_back"
+                },
+                {
+                    "name": "Withdrawn",
+                    "value": "withdrawn"
+                },
+                {
+                    "name": "Returned",
+                    "value": "returned"
+                },
+                {
+                    "name": "DeletedByPerson",
+                    "value": "deleted_by_person"
+                },
+                {
+                    "name": "SubjectGone",
+                    "value": "subject_gone"
+                },
+                {
+                    "name": "Superseded",
+                    "value": "superseded"
+                },
+                {
+                    "name": "InUse",
+                    "value": "in_use"
+                },
+                {
+                    "name": "ByHand",
+                    "value": "by_hand"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionKindEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Workspace",
+                    "value": "workspace"
+                },
+                {
+                    "name": "LeftBehind",
+                    "value": "left_behind"
+                },
+                {
+                    "name": "LinkedinAccount",
+                    "value": "linkedin_account"
+                },
+                {
+                    "name": "GtmTeam",
+                    "value": "gtm_team"
+                },
+                {
+                    "name": "Whitelabel",
+                    "value": "whitelabel"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "PlanEnded",
+                    "value": "plan_ended"
+                },
+                {
+                    "name": "NoShare",
+                    "value": "no_share"
+                },
+                {
+                    "name": "AccountPaysNothing",
+                    "value": "account_pays_nothing"
+                },
+                {
+                    "name": "BeyondShare",
+                    "value": "beyond_share"
+                },
+                {
+                    "name": "GtmPlanHold",
+                    "value": "gtm_plan_hold"
+                },
+                {
+                    "name": "NobodyLeft",
+                    "value": "nobody_left"
+                },
+                {
+                    "name": "AccountClosed",
+                    "value": "account_closed"
+                },
+                {
+                    "name": "BelowAgency",
+                    "value": "below_agency"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionSortableFieldEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "DeletesAt",
+                    "value": "deletes_at"
+                },
+                {
+                    "name": "StartsAt",
+                    "value": "starts_at"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Scheduled",
+                    "value": "scheduled"
+                },
+                {
+                    "name": "Warned",
+                    "value": "warned"
+                },
+                {
+                    "name": "Deleting",
+                    "value": "deleting"
+                },
+                {
+                    "name": "Deleted",
+                    "value": "deleted"
+                },
+                {
+                    "name": "Cleared",
+                    "value": "cleared"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\Deletion\\Enums\\DeletionWayOutEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "BuyPlan",
+                    "value": "buy_plan"
+                },
+                {
+                    "name": "PutOnAPlan",
+                    "value": "put_on_a_plan"
+                },
+                {
+                    "name": "RaiseShare",
+                    "value": "raise_share"
+                },
+                {
+                    "name": "FreeAPlace",
+                    "value": "free_a_place"
+                },
+                {
+                    "name": "HandOver",
+                    "value": "hand_over"
+                },
+                {
+                    "name": "TakeBack",
+                    "value": "take_back"
+                },
+                {
+                    "name": "DeleteNow",
+                    "value": "delete_now"
+                },
+                {
+                    "name": "RaiseTier",
+                    "value": "raise_tier"
+                },
+                {
+                    "name": "PutAWorkspaceOn",
+                    "value": "put_a_workspace_on"
                 }
             ]
         },
@@ -7746,6 +8867,10 @@
                     "value": "linkedin_account_restriction_lifted"
                 },
                 {
+                    "name": "LinkedinAccountMismatch",
+                    "value": "linkedin_account_mismatch"
+                },
+                {
                     "name": "LinkedinAccountRecruiterSignedOut",
                     "value": "linkedin_account_recruiter_signed_out"
                 },
@@ -7864,6 +8989,82 @@
                 {
                     "name": "WhitelabelActivationFailed",
                     "value": "whitelabel_activation_failed"
+                },
+                {
+                    "name": "WhitelabelEmailDomainVerified",
+                    "value": "whitelabel_email_domain_verified"
+                },
+                {
+                    "name": "WhitelabelEmailDomainFailed",
+                    "value": "whitelabel_email_domain_failed"
+                },
+                {
+                    "name": "ResourceTransferLeftBehind",
+                    "value": "resource_transfer_left_behind"
+                },
+                {
+                    "name": "ResourceTransferRequested",
+                    "value": "resource_transfer_requested"
+                },
+                {
+                    "name": "ResourceTransferOffered",
+                    "value": "resource_transfer_offered"
+                },
+                {
+                    "name": "ResourceTransferReminder",
+                    "value": "resource_transfer_reminder"
+                },
+                {
+                    "name": "ResourceTransferAccountsDeleted",
+                    "value": "resource_transfer_accounts_deleted"
+                },
+                {
+                    "name": "ResourceTransferApproved",
+                    "value": "resource_transfer_approved"
+                },
+                {
+                    "name": "ResourceTransferRefused",
+                    "value": "resource_transfer_refused"
+                },
+                {
+                    "name": "ResourceTransferNeedsEmailServer",
+                    "value": "resource_transfer_needs_email_server"
+                },
+                {
+                    "name": "ResourceTransferCompleted",
+                    "value": "resource_transfer_completed"
+                },
+                {
+                    "name": "ResourceTransferCanceled",
+                    "value": "resource_transfer_canceled"
+                },
+                {
+                    "name": "MailboxTrackingDomainRecordNeeded",
+                    "value": "mailbox_tracking_domain_record_needed"
+                },
+                {
+                    "name": "BillingAccountAdminInvited",
+                    "value": "billing_account_admin_invited"
+                },
+                {
+                    "name": "DeletionScheduled",
+                    "value": "deletion_scheduled"
+                },
+                {
+                    "name": "DeletionWarning",
+                    "value": "deletion_warning"
+                },
+                {
+                    "name": "DeletionDone",
+                    "value": "deletion_done"
+                },
+                {
+                    "name": "PayerAccountCreditsAdded",
+                    "value": "payer_account_credits_added"
+                },
+                {
+                    "name": "PayerAccountCreditsTakenBack",
+                    "value": "payer_account_credits_taken_back"
                 }
             ]
         },
@@ -8030,6 +9231,383 @@
                 }
             ]
         },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferDeleteKeptCauseEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "InHandover",
+                    "value": "in_handover"
+                },
+                {
+                    "name": "InUse",
+                    "value": "in_use"
+                },
+                {
+                    "name": "NoBrowser",
+                    "value": "no_browser"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferDeleteResultEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Deleted",
+                    "value": "deleted"
+                },
+                {
+                    "name": "Gone",
+                    "value": "gone"
+                },
+                {
+                    "name": "Kept",
+                    "value": "kept"
+                },
+                {
+                    "name": "Failed",
+                    "value": "failed"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferDeleteSkipCauseEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "InTransfer",
+                    "value": "in_transfer"
+                },
+                {
+                    "name": "InUse",
+                    "value": "in_use"
+                },
+                {
+                    "name": "InAnotherRequest",
+                    "value": "in_another_request"
+                },
+                {
+                    "name": "AlreadyAsked",
+                    "value": "already_asked"
+                },
+                {
+                    "name": "NotHere",
+                    "value": "not_here"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferEmailMoveStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Asking",
+                    "value": "asking"
+                },
+                {
+                    "name": "Refused",
+                    "value": "refused"
+                },
+                {
+                    "name": "Pending",
+                    "value": "pending"
+                },
+                {
+                    "name": "Running",
+                    "value": "running"
+                },
+                {
+                    "name": "Succeeded",
+                    "value": "succeeded"
+                },
+                {
+                    "name": "Failed",
+                    "value": "failed"
+                },
+                {
+                    "name": "Cancelled",
+                    "value": "cancelled"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferEndReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Withdrawn",
+                    "value": "withdrawn"
+                },
+                {
+                    "name": "TakenBack",
+                    "value": "taken_back"
+                },
+                {
+                    "name": "DeletedByHolder",
+                    "value": "deleted_by_holder"
+                },
+                {
+                    "name": "DroppedUnpaid",
+                    "value": "dropped_unpaid"
+                },
+                {
+                    "name": "ResourcesGone",
+                    "value": "resources_gone"
+                },
+                {
+                    "name": "Returned",
+                    "value": "returned"
+                },
+                {
+                    "name": "Superseded",
+                    "value": "superseded"
+                },
+                {
+                    "name": "WorkspaceDeleted",
+                    "value": "workspace_deleted"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferGroupableFieldEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Status",
+                    "value": "status"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferIncludeEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Access",
+                    "value": "access"
+                },
+                {
+                    "name": "Workspace",
+                    "value": "workspace"
+                },
+                {
+                    "name": "FromBillingAccount",
+                    "value": "from_billing_account"
+                },
+                {
+                    "name": "ToBillingAccount",
+                    "value": "to_billing_account"
+                },
+                {
+                    "name": "Progress",
+                    "value": "progress"
+                },
+                {
+                    "name": "Deletable",
+                    "value": "deletable"
+                },
+                {
+                    "name": "Deletion",
+                    "value": "deletion"
+                },
+                {
+                    "name": "Items",
+                    "value": "items"
+                },
+                {
+                    "name": "Forecast",
+                    "value": "forecast"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferItemReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "NoEmailServer",
+                    "value": "no_email_server"
+                },
+                {
+                    "name": "NotEnoughInboxes",
+                    "value": "not_enough_inboxes"
+                },
+                {
+                    "name": "ShareTooSmall",
+                    "value": "share_too_small"
+                },
+                {
+                    "name": "QueuedSends",
+                    "value": "queued_sends"
+                },
+                {
+                    "name": "Busy",
+                    "value": "busy"
+                },
+                {
+                    "name": "Retry",
+                    "value": "retry"
+                },
+                {
+                    "name": "GtmRefused",
+                    "value": "gtm_refused"
+                },
+                {
+                    "name": "Refused",
+                    "value": "refused"
+                },
+                {
+                    "name": "TakenBack",
+                    "value": "taken_back"
+                },
+                {
+                    "name": "NotMovable",
+                    "value": "not_movable"
+                },
+                {
+                    "name": "NotTransferable",
+                    "value": "not_transferable"
+                },
+                {
+                    "name": "AlreadyInAccount",
+                    "value": "already_in_account"
+                },
+                {
+                    "name": "Returned",
+                    "value": "returned"
+                },
+                {
+                    "name": "Superseded",
+                    "value": "superseded"
+                },
+                {
+                    "name": "Withdrawn",
+                    "value": "withdrawn"
+                },
+                {
+                    "name": "ResourceDeleted",
+                    "value": "resource_deleted"
+                },
+                {
+                    "name": "WorkspaceDeleted",
+                    "value": "workspace_deleted"
+                },
+                {
+                    "name": "DeletedByHolder",
+                    "value": "deleted_by_holder"
+                },
+                {
+                    "name": "DroppedUnpaid",
+                    "value": "dropped_unpaid"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferItemStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Parked",
+                    "value": "parked"
+                },
+                {
+                    "name": "Moving",
+                    "value": "moving"
+                },
+                {
+                    "name": "Waiting",
+                    "value": "waiting"
+                },
+                {
+                    "name": "Moved",
+                    "value": "moved"
+                },
+                {
+                    "name": "Kept",
+                    "value": "kept"
+                },
+                {
+                    "name": "Removed",
+                    "value": "removed"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferRoomReasonEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "NoEmailServer",
+                    "value": "no_email_server"
+                },
+                {
+                    "name": "NotEnoughInboxes",
+                    "value": "not_enough_inboxes"
+                },
+                {
+                    "name": "ShareTooSmall",
+                    "value": "share_too_small"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferSideEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Giving",
+                    "value": "giving"
+                },
+                {
+                    "name": "Receiving",
+                    "value": "receiving"
+                },
+                {
+                    "name": "Workspace",
+                    "value": "workspace"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferSortableFieldEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "CreatedAt",
+                    "value": "created_at"
+                },
+                {
+                    "name": "UpdatedAt",
+                    "value": "updated_at"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\ResourceTransfer\\Enums\\ResourceTransferStatusEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "LeftBehind",
+                    "value": "left_behind"
+                },
+                {
+                    "name": "Requested",
+                    "value": "requested"
+                },
+                {
+                    "name": "Offered",
+                    "value": "offered"
+                },
+                {
+                    "name": "Approved",
+                    "value": "approved"
+                },
+                {
+                    "name": "Moving",
+                    "value": "moving"
+                },
+                {
+                    "name": "Completed",
+                    "value": "completed"
+                },
+                {
+                    "name": "Refused",
+                    "value": "refused"
+                },
+                {
+                    "name": "Canceled",
+                    "value": "canceled"
+                }
+            ]
+        },
         "Gtm\\Lib\\Common\\Microservices\\Id\\Session\\Enums\\SessionGroupableFieldsEnum": {
             "backing": "string",
             "cases": [
@@ -8163,6 +9741,23 @@
                 {
                     "name": "Expired",
                     "value": "expired"
+                }
+            ]
+        },
+        "Gtm\\Lib\\Common\\Microservices\\Id\\SubscriptionAllocation\\Enums\\SubscriptionAllocationIncludeEnum": {
+            "backing": "string",
+            "cases": [
+                {
+                    "name": "Team",
+                    "value": "team"
+                },
+                {
+                    "name": "AiSdr",
+                    "value": "ai_sdr"
+                },
+                {
+                    "name": "EmailServer",
+                    "value": "email_server"
                 }
             ]
         },
@@ -14460,9 +16055,54 @@
             ],
             "required_permission": "can_manage_billing",
             "internal": false,
-            "request_class": null,
-            "rules": null,
-            "rules_reason": "the action reads the raw request, so no rule set declares its body"
+            "request_class": "App\\Entities\\BillingSubscription\\Requests\\BillingSubscriptionCancelRequest",
+            "rules": [
+                {
+                    "field": "reason_key",
+                    "rules": [
+                        "required_with:explanation",
+                        "nullable",
+                        "string",
+                        "in:\"not_using_enough\",\"project_ended\",\"switching_workspace\",\"just_testing\",\"too_expensive\",\"another_tool\",\"missing_feature\",\"product_issues\",\"linkedin_issues\",\"other\""
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": [
+                        "not_using_enough",
+                        "project_ended",
+                        "switching_workspace",
+                        "just_testing",
+                        "too_expensive",
+                        "another_tool",
+                        "missing_feature",
+                        "product_issues",
+                        "linkedin_issues",
+                        "other"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "explanation",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:1000"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": 1000,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
         },
         {
             "method": "POST",
@@ -23192,6 +24832,108 @@
         },
         {
             "method": "POST",
+            "uri": "internal/email-account-directory/moved-by-run",
+            "controller": "App\\Entities\\EmailAccountDirectory\\InternalEmailAccountDirectoryController",
+            "action": "movedByRun",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": "App\\Entities\\EmailAccountDirectory\\Requests\\EmailAccountDirectoryMovedByRunRequest",
+            "rules": [
+                {
+                    "field": "team_sid",
+                    "rules": [
+                        "required",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "email_box_sid",
+                    "rules": [
+                        "required",
+                        "string",
+                        "starts_with:em_bx_",
+                        "size:18"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "run_sid",
+                    "rules": [
+                        "required",
+                        "string",
+                        "regex:/^or_br_[0-9A-Za-z]{12}$/"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "email_account_sids",
+                    "rules": [
+                        "required",
+                        "array",
+                        "min:1",
+                        "max:100"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "array",
+                    "in": null,
+                    "min": 1,
+                    "max": 100,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "email_account_sids.*",
+                    "rules": [
+                        "string",
+                        "starts_with:em_ac_",
+                        "size:18",
+                        "distinct"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
             "uri": "internal/email-account-directory/report",
             "controller": "App\\Entities\\EmailAccountDirectory\\InternalEmailAccountDirectoryController",
             "action": "report",
@@ -24007,6 +25749,25 @@
                     "min": null,
                     "max": 255,
                     "size": null,
+                    "between": null
+                },
+                {
+                    "field": "moved_email_account_sid",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "string",
+                        "starts_with:em_ac_",
+                        "size:18",
+                        "prohibited_if:action,lift"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
                     "between": null
                 }
             ],
