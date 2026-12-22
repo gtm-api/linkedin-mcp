@@ -47448,6 +47448,21 @@
                     "between": null
                 },
                 {
+                    "field": "link_preview",
+                    "rules": [
+                        "sometimes",
+                        "boolean:strict"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "parent_comment_urn",
                     "rules": [
                         "nullable",

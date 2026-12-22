@@ -656,6 +656,8 @@ export const linkedinPostingTools: ToolDefinition[] = [
       linkedin_account_sid: ACCOUNT_SID,
       entity_urn: ENTITY_URN,
       text: z.string().min(1).max(1250).describe('The comment body (caller-supplied, no templates or AI in-app).'),
+      link_preview: z.boolean().optional()
+        .describe('Attach a card for the first HTTP or HTTPS link in the comment or reply. Defaults to true. Set false to skip the card. If LinkedIn cannot provide a card, the text still goes out. Omit this field in mass-action steps.'),
       parent_comment_urn: z.string().max(512).nullable().optional()
         .describe('Reply target: the comment URN to reply under. Omit or null for a top-level comment.'),
       mentions: z.array(z.object({
