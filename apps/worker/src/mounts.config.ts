@@ -543,7 +543,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp',
     name: 'gtm-mcp',
     instructions:
-      'GTM unified MCP endpoint: the whole platform behind 3 meta-tools. Call list_toolsets to see the domains, get_toolset_tools to inspect one, then call_tool to run any tool by name. Dangerous tools still require the preview → confirm step.',
+      'GTM unified MCP endpoint: the whole platform behind 3 meta-tools. Call list_toolsets to see the domains, get_toolset_tools to inspect one (verbose:true shows what each tool takes), then call_tool to run any tool by name. Dangerous tools still require the preview → confirm step.',
     // All FIVE services, support included. The facade does not route through
     // these selectors: discovery comes from the catalog of domain mounts that
     // index.ts passes in (every non-facade mount, support.knowledge among them)

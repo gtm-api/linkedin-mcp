@@ -1,6 +1,7 @@
 import type { AuthScope, DispatchContext, RuntimeDeps, ToolResult } from '../types';
 import type { ToolMiddleware } from '../chain';
 import { mapErrorEnvelope } from '../error-map';
+import { noteFailure } from '../failure-note';
 
 // Abuse + cost control on the tool chain.
 //
@@ -261,6 +262,7 @@ export function makeRateLimitGate(
           window_seconds: cfg.windowSeconds,
           enforcement,
         });
+        noteFailure({ reason: 'rate_limited', code: bucket.name });
         return rateLimitedResult(ctx, {
           bucket: bucket.name,
           axis: subject.axis,

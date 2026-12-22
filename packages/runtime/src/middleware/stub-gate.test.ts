@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { stubGate } from './stub-gate';
 import { makePreviewGate } from './preview-gate';
 import { composeChain } from '../chain';
+import { withFailureNote } from '../failure-note';
 import type {
   CommitTokenStore,
   DispatchContext,
@@ -78,8 +79,9 @@ describe('stub-gate middleware', () => {
       called = true;
       return { content: [{ type: 'text', text: 'EXECUTED' }] };
     };
-    const res = await stubGate(mkCtx(mkTool('stub_501', false), deps), next);
+    const { result: res, note } = await withFailureNote(() => stubGate(mkCtx(mkTool('stub_501', false), deps), next));
 
+    expect(note).toEqual({ reason: 'not_implemented' });
     expect(called).toBe(false);
     expect(res.isError).toBe(true);
     expect(res.structuredContent).toMatchObject({

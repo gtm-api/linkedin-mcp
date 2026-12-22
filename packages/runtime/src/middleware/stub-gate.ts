@@ -1,5 +1,6 @@
 import type { DispatchContext, ToolResult } from '../types';
 import type { ToolMiddleware } from '../chain';
+import { noteFailure } from '../failure-note';
 
 // Short-circuit for tools the registry marks `availability: 'stub_501'`.
 //
@@ -24,6 +25,7 @@ import type { ToolMiddleware } from '../chain';
 // test can assert no fetch happened) without having to parse prose.
 export const stubGate: ToolMiddleware = async (ctx, next) => {
   if (ctx.tool.availability !== 'stub_501') return next(ctx);
+  noteFailure({ reason: 'not_implemented' });
   return stubResult(ctx);
 };
 

@@ -2,14 +2,17 @@ import {
   buildRegistry,
   checkBatchSize,
   createServerFactory,
+  failureLine,
   makePreviewGate,
   makeRateLimitGate,
   makeSizeBudget,
   makeTeamScope,
+  outcomeOf,
   resolveMounts,
   stubGate,
   runWithAuthScope,
   withBackendCalls,
+  withFailureNote,
   type AuthScope,
   type Logger,
   type ResolvedMount,
@@ -88,21 +91,18 @@ const logger: Logger = {
   error: (event) => console.error(JSON.stringify({ time: new Date().toISOString(), level: 'error', ...event })),
 };
 
-// Distil one JSON-RPC message + its response into the fields we log: the method,
-// the tool being called (resolved THROUGH the facade - `call_tool` unwraps to the
-// real inner tool, shown as `call_tool→<tool>`), and whether it succeeded.
+// Distil one JSON-RPC message into the fields we log: the method and the tool being
+// called (resolved THROUGH the facade - `call_tool` unwraps to the real inner tool,
+// shown as `call_tool→<tool>`).
 //
-// `ok` is the CALLER's outcome, not the transport's: false when the JSON-RPC
-// envelope errored OR the tool result carries isError:true. For that to mean
-// anything, the dispatcher guarantees every backend HTTP >= 400 becomes an
-// isError result even when the body is not the platform error envelope; the
-// 2026-08-21 trace-id 422 logged ok:true precisely because that guarantee was
-// missing. An alert on ok=false therefore sees business failures, not just
-// envelope failures.
-function summarizeCall(
-  msg: unknown,
-  resp: unknown,
-): { method?: string; tool?: string; ok: boolean; kbQuery?: string } {
+// Whether it succeeded is outcomeOf's (failure-note.ts), and `ok` is the CALLER's
+// outcome, not the transport's: false when the JSON-RPC envelope errored OR the tool
+// result carries isError:true. For that to mean anything, the dispatcher guarantees
+// every backend HTTP >= 400 becomes an isError result even when the body is not the
+// platform error envelope; the 2026-08-21 trace-id 422 logged ok:true precisely
+// because that guarantee was missing. An alert on ok=false therefore sees business
+// failures, not just envelope failures.
+function summarizeCall(msg: unknown): { method?: string; tool?: string; kbQuery?: string } {
   const m = msg as
     | {
         method?: string;
@@ -112,7 +112,6 @@ function summarizeCall(
         };
       }
     | null;
-  const r = resp as { error?: unknown; result?: { isError?: boolean } } | null;
   const method = m?.method;
   let tool: string | undefined;
   let kbQuery: string | undefined;
@@ -133,8 +132,7 @@ function summarizeCall(
       if (typeof raw === 'string') kbQuery = raw.slice(0, 200);
     }
   }
-  const ok = r == null ? true : r.error == null && r.result?.isError !== true;
-  return { method, tool, ok, kbQuery };
+  return { method, tool, kbQuery };
 }
 
 export default {
@@ -331,8 +329,10 @@ export default {
       for (const msg of batch) {
         const server = factory(mount, DOMAIN_MOUNTS);
         const t0 = Date.now();
-        const { result: resp, calls } = await withBackendCalls(() => handleMcpMessage(server, msg as never));
-        const { method, tool, ok, kbQuery } = summarizeCall(msg, resp);
+        const { result, note } = await withFailureNote(() => withBackendCalls(() => handleMcpMessage(server, msg as never)));
+        const { result: resp, calls } = result;
+        const { method, tool, kbQuery } = summarizeCall(msg);
+        const { ok, failure } = outcomeOf(resp, note);
         // One wide-event line per JSON-RPC message - the always-on "what did the
         // MCP receive" record (tool resolved through the facade's call_tool).
         // `backend` is every call the message made to a platform backend, in
@@ -341,6 +341,9 @@ export default {
         // the error when no usable answer came (packages/runtime/src/backend-calls.ts).
         // With the trace id, which the gateway and the backends log too, it tells
         // a call lost on Cloudflare's leg from a slow backend.
+        // `reason`, with `code` and `fields`, says why a message was not answered
+        // with what it asked for (packages/runtime/src/failure-note.ts): the names of
+        // the fields a refused call got wrong, never what they held.
         logger.info({
           trace_id: scope.traceId,
           mount: mount.config.path,
@@ -348,6 +351,7 @@ export default {
           ...(tool ? { tool } : {}),
           ...(kbQuery ? { query: kbQuery } : {}),
           ok,
+          ...failureLine(failure, REGISTRY),
           dur_ms: Date.now() - t0,
           team: scope.teamSid ? 'set' : 'token',
           actor: scope.actor.type,

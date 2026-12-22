@@ -1,20 +1,22 @@
 import { z } from 'zod';
+import { UsageMetaSchema } from '@gtm/mcp-shared';
+import { type FieldFault, noteFailure } from './failure-note';
+import { asMeant, FILTER_LEGEND, fieldOf, fieldsOf, hasOperatorFilter, inputSignature, operatorsOf } from './input-signature';
 import type { ToolDefinition, ToolResult } from './types';
 
-// The ONE definition of "what this tool accepts", used by both entry points.
+// The ONE definition of "what this tool accepts", used by both entry points: a
+// domain mount and the unified /mcp facade both advertise registeredShape() and
+// both read a call through parseArguments() before anything runs. Without it every
+// bound the inputSchema states (page_size caps, sid prefixes, sort-column enums)
+// would hold on one URL and mean nothing on the other, and an off-contract sort
+// column would reach the backend and come back a 500 instead of a 422.
 //
-// A domain mount hands `registeredShape()` to the SDK, which builds a z.object
-// from it and parses every call before the handler runs. The unified /mcp facade
-// takes `arguments` as an opaque object, so nothing on that path parses anything
-// unless it does it here: without this module the facade would forward whatever
-// the client sent, and every bound the inputSchema states (page_size caps, sid
-// prefixes, sort-column enums) would hold on the per-domain URLs and mean
-// nothing on the one URL a production client actually mounts. An off-contract
-// sort column would then reach the backend and come back a 500 instead of the
-// 422 the same call earns on a domain mount.
-//
-// Both entry points therefore read the shape from here rather than assembling
-// their own, so the two surfaces cannot drift apart again.
+// Until 2026-12-22 a domain mount left the parse to the SDK, which words a refusal
+// its own way (a dump of Zod issues, no envelope, no reason for the log), so one
+// wrong call read differently on the two URLs.
+
+/** What reading a call takes to know of a tool. The facade's own meta-tools are described by it too. */
+export type CallShape = Pick<ToolDefinition, 'name' | 'inputSchema' | 'dangerous' | 'restOnlyInputs'>;
 
 const COMMIT_TOKEN = z
   .string()
@@ -57,7 +59,7 @@ export function toolOwnsTeamSid(tool: ToolDefinition): boolean {
  * stay clean; the REST-only fields are dropped here so neither entry point can
  * advertise or accept one.
  */
-export function registeredShape(tool: ToolDefinition): z.ZodRawShape {
+export function registeredShape(tool: CallShape): z.ZodRawShape {
   let shape: z.ZodRawShape = tool.inputSchema.shape;
   if (tool.restOnlyInputs?.length) {
     const hidden = new Set(tool.restOnlyInputs);
@@ -78,9 +80,16 @@ export function registeredShape(tool: ToolDefinition): z.ZodRawShape {
  * Objects declared `.passthrough()` keep it: those are the free-form bodies
  * (custom request payloads, step args) whose keys are the caller's to choose.
  */
-export function callableSchema(tool: ToolDefinition): z.AnyZodObject {
-  return deepStrict(z.object(registeredShape(tool))) as z.AnyZodObject;
+export function callableSchema(tool: CallShape): z.AnyZodObject {
+  let schema = CALLABLE.get(tool);
+  if (!schema) {
+    schema = deepStrict(z.object(registeredShape(tool))) as z.AnyZodObject;
+    CALLABLE.set(tool, schema);
+  }
+  return schema;
 }
+
+const CALLABLE = new WeakMap<CallShape, z.AnyZodObject>();
 
 /** Rebuild a schema so every strip-mode object under it refuses unknown keys. */
 export function deepStrict<T extends z.ZodTypeAny>(schema: T): T {
@@ -117,16 +126,93 @@ export function deepStrict<T extends z.ZodTypeAny>(schema: T): T {
   }
 }
 
+/** The fields of the tool's filter, or null when it takes none. */
+const filterFields = (tool: CallShape): z.ZodRawShape | null => fieldsOf(fieldOf(registeredShape(tool), 'filter'));
+
+/** Whether a key a caller wrote is one of the tool's: a parameter, or a field of its filter. */
+export const isKeyOf = (tool: CallShape, key: string): boolean =>
+  (fieldOf(registeredShape(tool), key) ?? fieldOf(filterFields(tool), key)) !== undefined;
+
+/** What of a call is read as it was meant, not as it was written. */
+interface Reading {
+  /** Null stays where it stands: it can be the value. */
+  keepNull: boolean;
+  /** An object, a list, a number or a boolean may come as JSON text. */
+  readText: boolean;
+}
+
+/** How a call that only asks is read. */
+const AS_MEANT: Reading = { keepNull: false, readText: true };
+
+/**
+ * A set of arguments as its caller meant it (asMeant), without what says nothing:
+ *
+ *  - null for a parameter that may be left out, unless `keepNull`. Only at this level:
+ *    in a filter a service drops the field that holds one and answers every row;
+ *  - a usage envelope that does not fit its schema. It is analytics and goes to no
+ *    service, so a goal written too long costs the goal and not the call.
+ */
+export function argumentsMeant(shape: z.ZodRawShape, raw: Record<string, unknown>, { keepNull, readText } = AS_MEANT): Record<string, unknown> {
+  const args = Object.entries(raw).map(([name, value]) => [name, asMeant(fieldOf(shape, name), value, readText)] as const);
+  return Object.fromEntries(args.filter(([name, value]) => {
+    if (name === '_meta') return UsageMetaSchema.safeParse(value).success;
+    const field = fieldOf(shape, name);
+    return keepNull || value !== null || !field || !field.isOptional() || field.isNullable();
+  }));
+}
+
+/** The verbs that write fields. */
+const EDITS = /(^|_)(update|edit|set|change|correct)_/;
+
+/**
+ * The call with the services' own shorthands written out the way the schema has
+ * them. The services take these shapes (McpFormRequest and FilterOp of the common
+ * lib) and no advertised schema shows them, so until 2026-12-22 this server refused
+ * calls the API behind it answers:
+ *
+ *  - `limit` is the old name of `page_size`, which wins when both come;
+ *  - a bare value in a filter field (asMeant);
+ *  - null for a parameter that may be left out (argumentsMeant). Not on an edit, where
+ *    null can be the value, nor on a mass action, where the list left out means every row;
+ *  - a value written as JSON text, on a tool that only reads. A write is taken as it
+ *    stands: a host that asks the person first reads the write out of its arguments
+ *    (outsideArgumentsRefusal), and of a text it would see nothing to ask about.
+ */
+function spelledOut(tool: ToolDefinition, raw: Record<string, unknown>): Record<string, unknown> {
+  const shape = registeredShape(tool);
+  let args = raw;
+  if (Object.hasOwn(args, 'limit') && !fieldOf(shape, 'limit') && fieldOf(shape, 'page_size')) {
+    const { limit, ...rest } = args;
+    args = { ...rest, page_size: rest.page_size ?? limit };
+  }
+  return argumentsMeant(shape, args, { keepNull: EDITS.test(tool.name) || tool.massAction === true, readText: tool.annotations.readOnlyHint });
+}
+
+export type ParsedArguments = { ok: true; args: Record<string, unknown> } | { ok: false; refusal: ToolResult };
+
+/**
+ * One call's arguments as the tool takes them, or the refusal to answer it with.
+ * Both entry points read a call through here, before anything runs: a malformed one
+ * costs no preview round trip, no commit-token write and no backend hop.
+ */
+export function parseArguments(tool: ToolDefinition, raw: Record<string, unknown> = {}): ParsedArguments {
+  const parsed = callableSchema(tool).safeParse(spelledOut(tool, raw));
+  return parsed.success ? { ok: true, args: parsed.data } : { ok: false, refusal: validationFailedResult(tool, parsed.error) };
+}
+
 // What an unknown key most likely meant, so the 422 repairs itself in one
 // turn. Dotted `field.op` keys are the shorthand older descriptions used to
-// print; a top-level `q` is the full-text filter placed one level too high.
+// print; a filter field at the top level is the filter placed one level too high.
 const TOOL_KEY_HINTS: Record<string, Record<string, string>> = {
   update_linkedin_account_smart_limit: {
     smart_limits_enabled: 'the account-wide switch is not a limit-row field: call set_linkedin_account_smart_limits with {"enabled": true|false}',
   },
+  get_kb_article: {
+    article_id: 'the article is named by id: write {"id": "<article_id of the search_knowledge row>"}',
+  },
 };
 
-export function unknownKeyHint(tool: ToolDefinition, path: PropertyKey[], key: string): string {
+export function unknownKeyHint(tool: CallShape, path: PropertyKey[], key: string): string {
   const specific = TOOL_KEY_HINTS[tool.name]?.[key];
   if (specific) return `unknown key "${key}": ${specific}`;
   if (path.length === 0 && tool.restOnlyInputs?.includes(key)) {
@@ -138,39 +224,112 @@ export function unknownKeyHint(tool: ToolDefinition, path: PropertyKey[], key: s
     const where = path.length === 0 ? 'filter' : path.join('.');
     return `unknown key "${key}": filters are nested objects, not dotted keys; write ${where}: {"${field}": {"${op}": <value>}}`;
   }
-  if (path.length === 0 && key === 'q') {
-    return 'unknown key "q": the text search is a filter field, write filter: {"q": "<text>"}';
+  const inFilter = path.length === 0 ? fieldOf(filterFields(tool), key) : undefined;
+  if (inFilter) {
+    const operators = operatorsOf(inFilter);
+    const value = operators ? `{"${operators.includes('eq') ? 'eq' : operators[0]}": <value>}` : key === 'q' ? '"<text>"' : '<value>';
+    return `unknown key "${key}": it is a filter field, write filter: {"${key}": ${value}}`;
   }
-  const where = path.length === 0 ? 'a parameter' : `a field of ${path.join('.')}`;
-  return `unknown key "${key}": not ${where} of ${tool.name}; read the schema (get_toolset_tools with verbose:true) and drop or rename it`;
+  if (key === 'q') return `unknown key "q": ${tool.name} has no text search; filter by its fields`;
+  return `unknown key "${key}": not ${path.length === 0 ? 'a parameter' : `a field of ${path.join('.')}`} of ${tool.name}; drop or rename it`;
+}
+
+/** What to write in a filter field whose wrong shape already says what was meant. */
+function filterHint(tool: CallShape, issue: z.ZodIssue): string {
+  if (issue.code !== 'invalid_type' || issue.path.length !== 2 || issue.path[0] !== 'filter') return '';
+  const operators = operatorsOf(fieldOf(filterFields(tool), String(issue.path[1])));
+  if (issue.received === 'array' && operators?.includes('in')) return '; for any of several values write {"in": [...]}';
+  if (issue.received === 'string' && operators?.includes('eq')) return '; an empty value is no filter, leave the field out';
+  if (issue.received === 'null' && operators) return operators.includes('is_null') ? '; for an empty one write {"is_null": true}' : '; leave the field out';
+  return '';
+}
+
+/** The rule an issue names in the log. A type mismatch says what came, which is a type and never a value. */
+function ruleOf(issue: z.ZodIssue): string {
+  if (issue.code !== 'invalid_type') return issue.code;
+  return issue.received === 'undefined' ? 'required' : `invalid_type(${issue.received})`;
+}
+
+/** One thing wrong with a call: what the caller reads of it, and what the log does. */
+interface LocalRefusal {
+  field: string;
+  rule: string;
+  message: string;
+  fault: FieldFault;
+}
+
+/** A Zod failure as the refusal of the call (localValidationFailed). */
+export function validationFailedResult(tool: CallShape, error: z.ZodError, note?: string): ToolResult {
+  const refusals = error.issues.flatMap((issue): LocalRefusal[] => {
+    const field = issue.path.length ? issue.path.join('.') : '(root)';
+    if (issue.code === 'unrecognized_keys') {
+      return issue.keys.map((key) => ({
+        field,
+        rule: 'unknown_key',
+        message: unknownKeyHint(tool, issue.path, key),
+        fault: { path: [...issue.path, key], rule: 'unknown_key' },
+      }));
+    }
+    return [{ field, rule: issue.code, message: `${issue.message}${filterHint(tool, issue)}`, fault: { path: issue.path, rule: ruleOf(issue) } }];
+  });
+  return localValidationFailed(tool, refusals, note);
 }
 
 /**
- * A Zod failure rendered as the backend's own validation_failed envelope
+ * A call of a tool that changes something, whose arguments stand in part or whole
+ * outside the `arguments` object of call_tool: `keys` beside `name`, or all of them as
+ * JSON text (`asText`). Refused, though what was meant is plain: a host that asks the
+ * person before a write reads the write out of that object. A commit_token it could not
+ * see there would pass for a harmless preview call, and the delete behind it would run
+ * on nobody's yes. null when everything stands inside.
+ */
+export function outsideArgumentsRefusal(tool: ToolDefinition, keys: string[], asText: boolean): ToolResult | null {
+  const refusals = keys.map((key): LocalRefusal => ({
+    field: key,
+    rule: 'outside_arguments',
+    message: 'it stands beside "name"; a tool that changes something takes it inside "arguments" alone',
+    fault: { path: [key], rule: 'outside_arguments' },
+  }));
+  if (asText) {
+    refusals.push({
+      field: 'arguments',
+      rule: 'invalid_type',
+      message: 'Expected object, received string: a tool that changes something takes no JSON text here',
+      fault: { path: ['arguments'], rule: 'invalid_type(string)' },
+    });
+  }
+  return refusals.length > 0 ? localValidationFailed(tool, refusals) : null;
+}
+
+/**
+ * A call refused here, rendered as the backend's own validation_failed envelope
  * (McpException::render). Same code, same field_errors shape and the same
  * prose as the `validation_failed` branch of error-map.ts, so an agent cannot
  * tell a locally rejected call from a backend-rejected one and needs no second
  * recovery strategy. `context.source` is the one field that differs, so a
  * caller CAN tell them apart without parsing prose.
+ *
+ * The refusal carries the arguments the tool takes (2026-12-22). It used to send
+ * the agent back to a listing that named the parameters and not their shape, and
+ * an agent refused once was refused again nearly as often as one calling the tool
+ * for the first time.
  */
-export function validationFailedResult(tool: ToolDefinition, error: z.ZodError): ToolResult {
+function localValidationFailed(tool: CallShape, refusals: LocalRefusal[], note?: string): ToolResult {
   const fieldErrors: Record<string, Array<{ rule: string; message: string }>> = {};
   const lines = [`Validation failed for ${tool.name}:`];
-
-  for (const issue of error.issues) {
-    const field = issue.path.length ? issue.path.join('.') : '(root)';
-    if (issue.code === 'unrecognized_keys') {
-      for (const key of issue.keys) {
-        const message = unknownKeyHint(tool, issue.path, key);
-        (fieldErrors[field] ??= []).push({ rule: 'unknown_key', message });
-        lines.push(`  • ${field}: ${message} [unknown_key]`);
-      }
-      continue;
-    }
-    (fieldErrors[field] ??= []).push({ rule: issue.code, message: issue.message });
-    lines.push(`  • ${field}: ${issue.message} [${issue.code}]`);
+  for (const { field, rule, message } of refusals) {
+    (fieldErrors[field] ??= []).push({ rule, message });
+    lines.push(`  • ${field}: ${message} [${rule}]`);
   }
-  lines.push('Fix the arguments against the tool schema and call again. Nothing was sent to the backend.');
+  noteFailure({ reason: 'invalid_arguments', fields: refusals.map(({ fault }) => fault) });
+
+  const shape = registeredShape(tool);
+  const suggestion = [
+    `Call ${tool.name} again with arguments of this shape: ${inputSignature(shape)}`,
+    ...(hasOperatorFilter(shape) ? [FILTER_LEGEND] : []),
+    ...(note ? [note] : []),
+  ].join('\n');
+  lines.push('Nothing was sent to the backend.', suggestion);
 
   return {
     content: [{ type: 'text', text: lines.join('\n') }],
@@ -181,7 +340,7 @@ export function validationFailedResult(tool: ToolDefinition, error: z.ZodError):
         code: 'validation_failed',
         message: `The arguments do not match the schema of ${tool.name}.`,
         recoverable: true,
-        suggestion: 'Read the tool schema (get_toolset_tools with verbose:true) and correct the arguments.',
+        suggestion,
         field_errors: fieldErrors,
         context: { source: 'mcp_runtime', tool: tool.name },
       },

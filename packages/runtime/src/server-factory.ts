@@ -7,7 +7,8 @@ import { composeChain } from './chain';
 import { dispatch } from './dispatcher';
 import { getAuthScope } from './auth-scope';
 import { registerFacadeTools } from './facade';
-import { callableSchema } from './input-schema';
+import { callableSchema, parseArguments } from './input-schema';
+import { answerOtherMethods, answerToolCalls, type ToolCall, type ToolCalls } from './tool-calls';
 import { PACING_CONTRACT, toolDescription } from './tool-description';
 
 export type ServerFactory = (mount: ResolvedMount, catalog?: ResolvedMount[]) => McpServer;
@@ -32,6 +33,8 @@ export function composeInstructions(mountInstructions?: string, paced = false): 
 // (populated by the worker before the request runs). A `facade: 'toolsets'`
 // mount registers the 3 meta-tools over the whole registry instead of a flat
 // tool list; `catalog` is the set of domain mounts it presents as toolsets.
+// What a server answers to tools/call, and to a method it has no handler for, is
+// tool-calls.ts, on both kinds of mount.
 export function createServerFactory(
   registry: Registry,
   deps: RuntimeDeps,
@@ -50,36 +53,37 @@ export function createServerFactory(
       },
     );
 
-    if (mount.config.facade === 'toolsets') {
-      registerFacadeTools(server, catalog, registry, deps, run);
-      return server;
-    }
-
-    for (const tool of mount.tools) {
-      server.registerTool(
-        tool.name,
-        {
-          description: toolDescription(tool),
-          // The callable schema (incl. commit_token on dangerous tools) comes
-          // from input-schema.ts, the same module the facade parses against, so
-          // the two entry points cannot advertise different contracts. It is a
-          // deep-strict object, so the SDK's parse refuses an unknown key the
-          // way the facade does instead of stripping it in silence.
-          inputSchema: callableSchema(tool),
-          annotations: tool.annotations,
-        },
-        async (args: Record<string, unknown>): Promise<ToolResult> => {
-          const ctx: DispatchContext = {
-            tool,
-            args: args ?? {},
-            scope: getAuthScope(),
-            deps,
-          };
-          return run(ctx);
-        },
-      );
-    }
-
+    const calls = mount.config.facade === 'toolsets'
+      ? registerFacadeTools(server, catalog, registry, deps, run)
+      : registerMountTools(server, mount, deps, run);
+    answerToolCalls(server, calls, deps.logger);
+    answerOtherMethods(server);
     return server;
   };
+}
+
+/** A domain mount's tools, each under its own name. */
+function registerMountTools(
+  server: McpServer,
+  mount: ResolvedMount,
+  deps: RuntimeDeps,
+  run: (ctx: DispatchContext) => Promise<ToolResult>,
+): ToolCalls {
+  const calls: ToolCalls = new Map();
+  for (const tool of mount.tools) {
+    const call: ToolCall = async (raw) => {
+      const parsed = parseArguments(tool, raw);
+      return parsed.ok ? run({ tool, args: parsed.args, scope: getAuthScope(), deps }) : parsed.refusal;
+    };
+    // The callable schema (incl. commit_token on dangerous tools) comes from
+    // input-schema.ts, the same module both entry points parse a call with, so
+    // neither can advertise a contract the other does not keep.
+    server.registerTool(
+      tool.name,
+      { description: toolDescription(tool), inputSchema: callableSchema(tool), annotations: tool.annotations },
+      call,
+    );
+    calls.set(tool.name, call);
+  }
+  return calls;
 }

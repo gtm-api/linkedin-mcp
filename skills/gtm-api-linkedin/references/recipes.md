@@ -8,7 +8,7 @@ name at all. The shape of each flow is stable; the tool names come from `get_too
 
 ```
 list_toolsets                                  -> domains available to this account
-get_toolset_tools { toolset, verbose: true }   -> exact names and parameters
+get_toolset_tools { toolset, verbose: true }   -> exact names and arguments
 ```
 
 Do this once per session and keep the result. Re-reading the catalog before every call wastes

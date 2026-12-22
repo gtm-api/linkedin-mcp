@@ -1,5 +1,6 @@
 import type { RuntimeDeps, ToolDefinition, ToolResult } from '../types';
 import type { ToolMiddleware } from '../chain';
+import { noteFailure } from '../failure-note';
 
 // Response size budget.
 //
@@ -434,6 +435,7 @@ export function applySizeBudget(result: ToolResult, budget: number, toolName?: s
   }
 
   if (best < 0 && list.key === GROUP_MEMBER_LIST) {
+    noteFailure({ reason: 'answer_too_large' });
     const advice = 'Retry this page with the same cursor, any search query and page_size 1. If a single member still exceeds the MCP response budget, read that page through REST.';
     return {
       isError: true,
