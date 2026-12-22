@@ -275,7 +275,7 @@ const CreatePostResult = z.object({
 }).passthrough();
 
 const CommentResult = z.object({
-  comment_urn: z.string().describe('The created comment ref.'),
+  comment_urn: z.string().nullable().describe('The created comment URN, or null if LinkedIn returned no identifier.'),
   activity_log: ACTIVITY_LOG,
   idempotent_replay: z.boolean().optional()
     .describe('true when this answers a repeat (under the key, or without one the same words at the same place) with what the first send made: nothing was sent now.'),
@@ -616,6 +616,8 @@ export const linkedinPostingTools: ToolDefinition[] = [
         .describe('Schedule the post instead of publishing now: ISO 8601 with timezone, must be in the future (a strictly-past time is a 422; within a minute of now is passed through for LinkedIn to judge). A SCHEDULED share legitimately answers with null activity_urn/url - post_urn is the handle. Read and clean the queue with get_linkedin_scheduled_posts / delete_linkedin_scheduled_post. Scheduling is LinkedIn-side: the draft lives in ITS queue, nothing is stored here. The slot is no part of a key: a retry under the same client_reference that computes a new scheduled_at is the same post. Without a key the slot tells two posts apart.'),
       mentions: z.array(LinkedinPostingMention).optional()
         .describe('Mentions of members (profile_id) and company pages (company_id, 2026-10-29) as READY POSITIONS over text (2026-08-21) - unlike create_linkedin_comment\'s {profile_id, name} search pairs. Each entry names exactly one of the two ids. Require non-blank text.'),
+      link_preview: z.boolean().optional()
+        .describe('Attach a card for the first HTTP or HTTPS link in the post. Defaults to true. Set false to skip the card. Images, video and PDF attachments take priority. If LinkedIn cannot provide a card, the post keeps its text.'),
       brand_partnership: z.boolean().optional()
         .describe('true adds LinkedIn\'s "Brand partnership" label (paid endorsement). false and absent both send nothing - the wire\'s own shape.'),
       author_organization_id: z.string().max(2048).optional()
