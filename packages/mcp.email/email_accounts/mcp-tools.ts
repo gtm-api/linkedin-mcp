@@ -573,7 +573,7 @@ export const emailAccountsTools: ToolDefinition[] = [
     ...base,
     name: 'get_email_accounts_daily_sends',
     description:
-      "Outbound mail per mailbox per calendar day, for a chart or a pacing check: items holds one entry per mailbox per day that sent, with sent (what left) and bounced (the part of it that came back); a day with nothing sent has no entry. period is two dates, both included, at most 31 days, read in the server's time zone (metrics.period.time_zone says which), so the days of different mailboxes line up. filter.email_account_sid.in narrows it to named mailboxes. Today's count against today's cap is on the mailbox itself (sent_today, daily_cap_today). Requires can_view_email_accounts.",
+      "Outbound mail per mailbox per calendar day, for a chart or a pacing check: items holds one entry per mailbox per day that sent, with sent (what left) and bounced (the part of it that came back); a day with nothing sent has no entry. period is two dates, both included, at most 31 days, read in the server's time zone (metrics.period.time_zone says which), so the days of different mailboxes line up. filter email_account_sid narrows it to named mailboxes. Today's count against today's cap is on the mailbox itself (sent_today, daily_cap_today). Requires can_view_email_accounts.",
     toolClass: 'typical',
     route: emailRoute('POST', '/api/email-accounts/daily-sends'),
     operation: 'metrics',

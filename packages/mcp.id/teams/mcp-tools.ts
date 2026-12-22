@@ -119,7 +119,7 @@ export const teamsTools: ToolDefinition[] = [
     ...base,
     name: 'search_teams',
     description:
-      'List the caller\'s teams ("my workspaces"): teams they are a member of, plus teams they own. Filter by status to find suspended workspaces, or by subscription_sid.is_null for teams with no capacity. q does an infix match on name. include[] hydrates subscription / owner / member counts. Returns a counts block. page_size:0 returns counts only.',
+      'List the caller\'s teams ("my workspaces"): teams they are a member of, plus teams they own. Filter by status to find suspended workspaces, or by subscription_sid is_null:true for teams with no capacity. q does an infix match on name. include[] hydrates subscription / owner / member counts. Returns a counts block. page_size:0 returns counts only.',
     toolClass: 'typical',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/teams/search' },
     operation: 'search',

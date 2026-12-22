@@ -149,8 +149,8 @@ const searchKnowledge: ToolDefinition = {
 const getArticle: ToolDefinition = {
   name: 'get_kb_article',
   description:
-    'Fetch one knowledge-base article in full by its id (as returned by search_knowledge in ' +
-    'article_id). Use when the retrieved chunks reference steps or context you need whole.',
+    'Fetch one knowledge-base article in full: pass the article_id of a search_knowledge row as id. ' +
+    'Use when the retrieved chunks reference steps or context you need whole.',
   toolClass: 'trivial',
   service: 'support',
   entity: 'kb_articles',

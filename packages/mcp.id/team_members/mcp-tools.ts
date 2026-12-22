@@ -137,7 +137,7 @@ export const teamMembersTools: ToolDefinition[] = [
     ...base,
     name: 'search_team_members',
     description:
-      "List members and pending invites in the caller's team: render the Members tab, find pending invites (filter.user_sid.is_null or filter.status.eq=\"invited\"), or look up a member by email (q). include:[\"user\"] hydrates the resolved profile (absent for pending invites). Returns a counts block. page_size:0 returns counts only.",
+      "List members and pending invites in the caller's team: render the Members tab, find pending invites (filter {\"status\": {\"eq\": \"invited\"}}), or look up a member by email (q). include:[\"user\"] hydrates the resolved profile (absent for pending invites). Returns a counts block. page_size:0 returns counts only.",
     toolClass: 'typical',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/team-members/search' },
     operation: 'search',

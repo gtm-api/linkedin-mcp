@@ -372,7 +372,7 @@ export const webhooksTools: ToolDefinition[] = [
     ...base,
     name: 'search_webhooks',
     description:
-      "List webhook subscriptions owned by the caller's team with filter, sort and cursor pagination. Filter by status, subscribed event types (events.contains / contains_any), account narrowing or name; include=latest_webhook_logs for the recent-delivery view. secret is masked (null) on every read. Use this to find a webhook sid before calling webhook-scoped tools. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.",
+      "List webhook subscriptions owned by the caller's team with filter, sort and cursor pagination. Filter by status, subscribed event type (events eq, or in for any of several), account narrowing or name; include: [\"latest_webhook_logs\"] for the recent-delivery view. secret is masked (null) on every read. Use this to find a webhook sid before calling webhook-scoped tools. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.",
     toolClass: 'typical',
     route: { service: 'orchestration', method: 'POST', pathTemplate: '/api/webhooks/search' },
     operation: 'search',
@@ -431,7 +431,7 @@ export const webhooksTools: ToolDefinition[] = [
   {
     ...base,
     name: 'get_webhook',
-    description: 'Fetch a single webhook by sid. Use include=latest_webhook_logs for the recent delivery view. secret is masked (null) on reads.',
+    description: 'Fetch a single webhook by sid. Use include: ["latest_webhook_logs"] for the recent delivery view. secret is masked (null) on reads.',
     toolClass: 'trivial',
     route: { service: 'orchestration', method: 'GET', pathTemplate: '/api/webhooks/{sid}', sidParam: 'sid' },
     operation: 'get',

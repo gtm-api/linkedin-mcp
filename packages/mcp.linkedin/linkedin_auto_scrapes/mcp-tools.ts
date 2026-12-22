@@ -214,7 +214,7 @@ export const linkedinAutoScrapesTools: ToolDefinition[] = [
       "List the team's collectors: saved jobs that paginate one LinkedIn or Sales Navigator list surface on a cadence and file deduped leads. "
       + 'Use for: which collectors are live or paused and why (status, paused_reason), what a given account collects (linkedin_account_sid), which ones feed outreach (mass_action_sid, is_null:true = collect-only), what runs next (sort next_run_at asc), and which produce (total_new_results). '
       + 'NOT for the leads themselves (search_linkedin_auto_scrape_results) or for one execution (search_linkedin_auto_scrape_runs). '
-      + 'q: substring of the title, the ln_as_ sid or the pasted source URL (not the executor name or the mass-action title). include: linkedin_account (the executor row) and last_run (the newest run, the only place an in-flight run shows up). Sort: created_at (default desc) | updated_at | next_run_at | last_run_at | total_new_results. page_size:0 returns the count alone.',
+      + 'q: substring of the title, the ln_as_ sid or the pasted source URL (not the executor name or the mass-action title). include[]: linkedin_account (the executor row) and last_run (the newest run, the only place an in-flight run shows up). Sort: created_at (default desc) | updated_at | next_run_at | last_run_at | total_new_results. page_size:0 returns the count alone.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-auto-scrapes/search' },
     operation: 'search',
@@ -230,7 +230,7 @@ export const linkedinAutoScrapesTools: ToolDefinition[] = [
     name: 'get_linkedin_auto_scrape',
     description:
       'Fetch one collector by sid: status and paused_reason, next_run_at and last_run_at, runs_count and total_new_results, and mass_action_sid (null = collect-only). '
-      + 'include: linkedin_account (the executor row), last_run (the newest run, null when the job has never run). '
+      + 'include[]: linkedin_account (the executor row), last_run (the newest run, null when the job has never run). '
       + 'Executions and leads are separate reads: search_linkedin_auto_scrape_runs and search_linkedin_auto_scrape_results.',
     toolClass: 'trivial',
     route: { service: 'linkedin', method: 'GET', pathTemplate: '/api/linkedin-auto-scrapes/{sid}', sidParam: 'sid' },
