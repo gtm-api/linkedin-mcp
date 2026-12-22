@@ -70,6 +70,10 @@ const LinkedinConversation = z.object({
   // basic get-conversations wire and optimistically mirrored by the mute verb. NULL = unknown /
   // never synced (Sales Navigator threads never carry it).
   is_muted: z.boolean().nullable(),
+  is_sponsored: z.boolean().nullable()
+    .describe('True for a sponsored conversation in the LinkedIn inbox. Personal InMail is false. Null if the inbox has not reported this flag.'),
+  can_reply: z.boolean().nullable()
+    .describe('Whether LinkedIn or Recruiter allows a free-text reply. Skip text replies when false, even if the ad offers buttons. Null means unknown.'),
   unread_count: z.number().int().nullable()
     .describe('LinkedIn\'s own unread counter for the thread, synced from both messenger wires. A LEVEL, not a high-water mark: reading the thread elsewhere lowers it. null = never synced, which is not the same as a synced 0. mark-read / mark-unread mirror it immediately (read sets 0; unread sets a floor of 1, because after the verb all we truly know is "more than zero").'),
   event_count: z.number(),
@@ -113,6 +117,8 @@ const LinkedinConversationFilter = z.object({
     .describe('The Recruiter contract the thread was synced or sent under (a seat holder with several contracts switches with select_recruiter_contract; each contract is its own inbox). Null off the recruiter surface and on rows synced before 2026-09-19.'),
   nickname: filterOp(z.string(), ['eq', 'in', 'is_null']),
   is_muted: filterOp(z.boolean(), ['eq', 'ne', 'is_null']),
+  is_sponsored: filterOp(z.boolean(), ['eq', 'ne', 'is_null']),
+  can_reply: filterOp(z.boolean(), ['eq', 'ne', 'is_null']),
   is_group: filterOp(z.boolean(), ['eq', 'ne', 'is_null'])
     .describe('A group chat (2026-09-24). is_null:true finds threads synced before the flag existed, which read as 1:1 until their next sync.'),
   unread_count: filterOp(z.number().int(), ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'is_null'])
@@ -134,7 +140,7 @@ const LinkedinConversationFilter = z.object({
 // read unfiltered numbers as the answer to a filtered question and have no way
 // to tell. Slice the other dimensions with search instead.
 const LinkedinConversationMetricsFilter = LinkedinConversationFilter
-  .pick({ linkedin_account_sid: true });
+  .pick({ linkedin_account_sid: true }).required().strict();
 
 // The group verbs (add / remove participants, rename) dispatch through the tracked
 // path: a LinkedIn refusal throws (409 linkedin_refused or an account-level code),
@@ -167,7 +173,7 @@ export const linkedinConversationsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_conversations',
     description:
-      'List LinkedIn message threads for the team across both messenger surfaces (basic LinkedIn + Sales Navigator) with operator-object filters (account, contact ids, conversation_hash = LinkedIn\'s own 2-…== thread id, messenger_type, event-count, activity / message-sync clock ranges), sort, cursor pagination, and include[] for the parent account and the last 50 messages. Live rows by default; page_size:0 for count-only. Given a thread id by the user, look it up with filter.filter {"conversation_hash": {"eq": "<hash>"}}: q is a nickname LIKE and will not find it.',
+      'Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter.can_reply.eq=true for known text replies and filter.is_sponsored.eq=false to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter.conversation_hash.eq. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-conversations/search' },
     operation: 'search',
@@ -182,7 +188,7 @@ export const linkedinConversationsTools: ToolDefinition[] = [
     ...base,
     name: 'get_linkedin_conversation',
     description:
-      'Fetch one conversation by sid: the stored row including the denormalized participants list. Stored-DB read: no plugin call, no limit spend.',
+      'Get a stored conversation by sid, including participants, is_sponsored and can_reply. When can_reply is false, skip text replies. Null means unknown. This read uses no LinkedIn limit.',
     toolClass: 'trivial',
     route: { service: 'linkedin', method: 'GET', pathTemplate: '/api/linkedin-conversations/{sid}', sidParam: 'sid' },
     operation: 'get',

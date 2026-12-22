@@ -5947,6 +5947,18 @@
                         "has_default": true
                     },
                     {
+                        "name": "is_sponsored",
+                        "type": "?bool",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "can_reply",
+                        "type": "?bool",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
                         "name": "unread_count",
                         "type": "?int",
                         "nullable": true,
@@ -6084,6 +6096,18 @@
                         "has_default": true
                     },
                     {
+                        "name": "is_sponsored",
+                        "type": "?bool",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "can_reply",
+                        "type": "?bool",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
                         "name": "unread_count",
                         "type": "?int",
                         "nullable": true,
@@ -6142,6 +6166,8 @@
                     "recruiter_contract_id",
                     "nickname",
                     "is_muted",
+                    "is_sponsored",
+                    "can_reply",
                     "is_group",
                     "unread_count",
                     "event_count",
@@ -38854,7 +38880,7 @@
                     "field": "filter",
                     "rules": [
                         "sometimes",
-                        "array"
+                        "array:linkedin_account_sid"
                     ],
                     "required": false,
                     "nullable": false,
