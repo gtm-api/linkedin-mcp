@@ -4832,6 +4832,18 @@
                         "has_default": true
                     },
                     {
+                        "name": "results_total",
+                        "type": "?int",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "resume_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
                         "name": "completed_at",
                         "type": "Carbon\\Carbon|string|null",
                         "nullable": true,
@@ -4840,6 +4852,12 @@
                     {
                         "name": "failed_at",
                         "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "error_reason",
+                        "type": "?string",
                         "nullable": true,
                         "has_default": true
                     },
@@ -4951,6 +4969,18 @@
                         "has_default": true
                     },
                     {
+                        "name": "results_total",
+                        "type": "?int",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "resume_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
                         "name": "completed_at",
                         "type": "Carbon\\Carbon|string|null",
                         "nullable": true,
@@ -4959,6 +4989,12 @@
                     {
                         "name": "failed_at",
                         "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "error_reason",
+                        "type": "?string",
                         "nullable": true,
                         "has_default": true
                     },

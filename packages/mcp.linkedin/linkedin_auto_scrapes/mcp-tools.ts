@@ -344,8 +344,8 @@ export const linkedinAutoScrapesTools: ToolDefinition[] = [
     ...base,
     name: 'resume_linkedin_auto_scrape',
     description:
-      'Re-arm a paused collector: status becomes active, paused_reason clears, consecutive_failures resets to 0 and next_run_at is set to now, so the next scheduler tick mints a run. '
-      + 'Works on any paused job, including a paused one-shot (a repeat pass is cheap because identity dedup makes it near zero new). 409 invalid_status_transition when the job is already active: an exhausted one-shot stays active with a null clock, and resuming it is exactly how you run it again.',
+      'Re-arm a paused collector: status becomes active, paused_reason clears, consecutive_failures resets to 0 and next_run_at is set to now, so the next scheduler tick mints a run. A run still in flight (a pause never stops one) goes on instead: the clock stays null and that run plans the next. '
+      + 'Works on any paused job, including a paused one-shot (a repeat pass is cheap because identity dedup makes it near zero new). 409 invalid_status_transition when the job is already active: an exhausted one-shot stays active with a null clock, so run it again with run_linkedin_auto_scrape_now.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-auto-scrapes/{sid}/resume', sidParam: 'sid' },
     operation: 'action',

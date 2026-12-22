@@ -33,7 +33,7 @@ const Trigger = z.enum(['initial', 'scheduled', 'manual']);
 // error_message starts with 'abandoned:'.
 const RunStatus = z.enum(['pending', 'in_progress', 'completed', 'failed']);
 
-// Item projection: LinkedinAutoScrapeRunDomain field for field (19 fields, oracle
+// Item projection: LinkedinAutoScrapeRunDomain field for field (22 fields, oracle
 // order). No deleted_at: runs are append-only execution records, hidden from
 // default reads through the parent scope rather than deleted. passthrough keeps
 // forward-compat if the backend adds a field.
@@ -60,8 +60,12 @@ const LinkedinAutoScrapeRun = z.object({
 
   mass_action_sid: z.string().nullable(),      // the parent's link AS OF mint, frozen for audit
 
+  results_total: z.number().nullable(),        // LinkedIn's own count of a Sales Navigator people search; null where it gives none
+  resume_at: z.string().nullable(),            // in_progress and parked: the account's daily scraping budget is spent, the run goes on then
+
   completed_at: z.string().nullable(),
   failed_at: z.string().nullable(),
+  error_reason: z.string().nullable(),         // the refusal that ended a failed run, as a token
   error_message: z.string().nullable(),
 
   created_at: z.string(),
@@ -113,8 +117,8 @@ export const linkedinAutoScrapeRunsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_auto_scrape_runs',
     description:
-      'List executions of the collectors: one row per pass of one auto-scrape page loop, with its page progress and its delta (new_count, seen_count, enrolled_count). '
-      + 'Use for: the history of one job (filter linkedin_auto_scrape_sid, sort run_number desc, page_size 1 for the latest), why collection stopped (status failed, then read error_message), which runs produced (sort new_count desc), and which fed a mass-action (mass_action_sid). '
+      'List executions of the collectors: one row per pass of one auto-scrape page loop, with its page progress (results_seen, of results_total where LinkedIn counts the search) and its delta (new_count, seen_count, enrolled_count). '
+      + 'Use for: the history of one job (filter linkedin_auto_scrape_sid, sort run_number desc, page_size 1 for the latest), why collection stopped (status failed: error_reason is the token, error_message the words) or waits (in_progress with resume_at: the account spent its daily scraping budget and the run goes on by itself then), which runs produced (sort new_count desc), and which fed a mass-action (mass_action_sid). '
       + 'NOT for the leads themselves (search_linkedin_auto_scrape_results on first_seen_run_sid) and NOT for starting a run (run_linkedin_auto_scrape_now): runs are server-minted and immutable. '
       + 'No q, no include[]. run_number needs its parent partner (422 bounded_scan_required). Sort: created_at (default desc) | run_number | completed_at | new_count.',
     toolClass: 'typical',
@@ -131,7 +135,7 @@ export const linkedinAutoScrapeRunsTools: ToolDefinition[] = [
     ...base,
     name: 'get_linkedin_auto_scrape_run',
     description:
-      'Fetch one run by sid: the poll handle after run_linkedin_auto_scrape_now. Read status, page_cursor and pages_applied for progress, new_count against enrolled_count for how much of the delta reached the linked mass-action, and error_message for why a failed run failed. '
+      'Fetch one run by sid: the poll handle after run_linkedin_auto_scrape_now. Read status, page_cursor and pages_applied for progress, results_total for how many LinkedIn counts, resume_at for a run waiting on its account\'s daily budget, new_count against enrolled_count for how much of the delta reached the linked mass-action, and error_reason with error_message for why a failed run failed. '
       + 'The leads it discovered come from search_linkedin_auto_scrape_results filtered on first_seen_run_sid, which is the authoritative delta (new_count is a best-effort rollup under crash retry).',
     toolClass: 'trivial',
     route: { service: 'linkedin', method: 'GET', pathTemplate: '/api/linkedin-auto-scrape-runs/{sid}', sidParam: 'sid' },
