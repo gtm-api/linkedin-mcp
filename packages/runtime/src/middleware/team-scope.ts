@@ -1,6 +1,7 @@
 import type { ToolMiddleware } from '../chain';
 import type { DispatchContext, RuntimeDeps, ToolResult } from '../types';
 import { startBackendCall } from '../backend-calls';
+import { noteFailure } from '../failure-note';
 
 // Team-scope middleware: makes the multi-team OAuth grant actually usable.
 //
@@ -82,7 +83,7 @@ async function exchangeForTeam(
   bearer: string,
   targetTeamSid: string,
   traceId: string,
-): Promise<{ kind: 'ok'; token: string } | { kind: 'denied'; description: string } | { kind: 'transport'; detail: string }> {
+): Promise<{ kind: 'ok'; token: string } | { kind: 'denied'; code: string; description: string } | { kind: 'transport'; detail: string }> {
   const cacheKey = `${bearer}|${targetTeamSid}`;
   const cached = siblingCache.get(cacheKey);
   const now = Date.now();
@@ -123,6 +124,7 @@ async function exchangeForTeam(
 
     return {
       kind: 'denied',
+      code: json?.error ?? `http_${res.status}`,
       description: json?.error_description ?? json?.error ?? `token endpoint answered ${res.status}`,
     };
   } catch (err) {
@@ -153,6 +155,7 @@ export function makeTeamScope(deps: RuntimeDeps): ToolMiddleware {
     }
 
     if (ctx.scope.actor.type === 'api_key') {
+      noteFailure({ reason: 'team_refused', code: 'api_key_pinned' });
       return errorResult(
         'forbidden',
         `team_sid ${target} cannot be honored: API keys are pinned to their own team.`,
@@ -164,6 +167,7 @@ export function makeTeamScope(deps: RuntimeDeps): ToolMiddleware {
 
     const exchanged = await exchangeForTeam(deps, ctx.scope.token, target, ctx.scope.traceId);
     if (exchanged.kind === 'transport') {
+      noteFailure({ reason: 'team_switch_failed' });
       return errorResult(
         'internal_error',
         `Could not reach the token exchange for team ${target}: ${exchanged.detail}.`,
@@ -173,6 +177,7 @@ export function makeTeamScope(deps: RuntimeDeps): ToolMiddleware {
       );
     }
     if (exchanged.kind === 'denied') {
+      noteFailure({ reason: 'team_refused', code: exchanged.code });
       return errorResult(
         'forbidden',
         `The platform refused to act in team ${target}: ${exchanged.description}.`,

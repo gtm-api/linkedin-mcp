@@ -185,7 +185,7 @@ export const linkedinAccountSmartLimitsTools: ToolDefinition[] = [
       'Use for: "which limits are held / blocked by LinkedIn" (status filter; held = the daily budget is spent), "can account X still send InMails today" (linkedin_account_sid + limit_type: status, daily_limit − done_today_count). ' +
       'Rows carry recommended_daily_limit / recommended_delay_in_seconds (the platform\'s numbers for THIS account) and risk_level (none | elevated | ban_likely) of the values set. ' +
       'During an account\'s initial sync its rows are provisional (set when it ends) and self_account_sync is the platform\'s raised read budget: held = the sync goes on by itself at hold_till, never lower it. ' +
-      'Single row = search(filter:{linkedin_account_sid, limit_type}, page_size:1). No q. include[]: linkedin_account, linkedin_account_quota_hits.',
+      'One row: filter by linkedin_account_sid and limit_type together. No q. include[]: linkedin_account, linkedin_account_quota_hits.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-account-smart-limits/search' },
     operation: 'search',

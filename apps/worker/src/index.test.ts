@@ -279,9 +279,6 @@ describe('the healthy path still serves', () => {
   });
 });
 
-// The whole chain, through the real worker: what a client that loops on has_more
-// and next_cursor gets, and what the backend is asked. The cases of the re-ask
-// itself are in packages/runtime/src/middleware/size-budget.test.ts.
 // The wide event is what a lost call is traced from: where Cloudflare ran the
 // request (colo, ray) and what each backend call of the message came to. The
 // cases of the notes themselves are in packages/runtime/src/backend-calls.test.ts.
@@ -358,6 +355,254 @@ describe('the wide event of a message', () => {
   });
 });
 
+// Why a message was not answered, on its own line: until 2026-12-22 a refused call
+// left ok:false and nothing else. One row per reason a caller can meet; the rest of
+// the list is in the tests of the gates that note them (packages/runtime/src).
+describe('the reason on the wide event', () => {
+  const ACCOUNT = 'ln_ac_AAAAAAAAAAAA';
+  const OTHER_TEAM = 'ts_tm_BBBBBBBBBBBB';
+  const bearer = (actor: string) =>
+    jwt({ iss: ISSUER, exp: inAnHour(), access_identity: { actor_type: actor, actor_sid: 'us_mb_1', team_sid: 'ts_tm_AAAAAAAAAAAA' } });
+
+  const answer = (status: number, body: unknown) => async () =>
+    new Response(typeof body === 'string' ? body : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  const EMPTY_PAGE = {
+    success: true, operation: 'search', items: [], pagination: { next_cursor: null, has_more: false, total_count: 0 }, applied_filters: {}, includes: [], meta: {},
+  };
+
+  interface Asked {
+    method?: string;
+    params?: Record<string, unknown>;
+    path?: string;
+    actor?: string;
+    env?: Partial<Env>;
+    backend?: () => Promise<Response>;
+  }
+
+  /** Sends one message and answers with what came back, the line it left, and what reached a backend. */
+  const send = async ({ method = 'tools/call', params = {}, path = '/mcp', actor = 'agent', env = {}, backend = answer(200, EMPTY_PAGE) }: Asked) => {
+    const fetchSpy = vi.fn(async (_url: string, _init?: RequestInit) => backend());
+    vi.stubGlobal('fetch', fetchSpy);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch(
+        new Request(`${ORIGIN}${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer(actor)}` },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+        }),
+        healthy(env),
+      );
+      const answered = (await res.json()) as { error?: { code: number; message: string }; result?: Record<string, unknown> };
+      const lines = log.mock.calls.map(([line]) => String(line));
+      const event = lines.map((line) => JSON.parse(line) as Record<string, unknown>).find((line) => 'mount' in line && 'ok' in line)!;
+      const { ok, reason, code, fields, tool } = event;
+      return { status: res.status, answered, raw: lines.join('\n'), why: { ok, reason, code, fields }, tool, sent: fetchSpy.mock.calls };
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  };
+
+  const through = (name: string, args?: Record<string, unknown>, beside: Record<string, unknown> = {}) => ({
+    params: { name: 'call_tool', arguments: { name, ...(args ? { arguments: args } : {}), ...beside } },
+  });
+  const search = (args: Record<string, unknown>) => through('search_linkedin_connection_requests', args);
+
+  it.each<[string, Asked, Record<string, unknown>]>([
+    ['a filter field of the wrong shape', search({ filter: { removal_kind: ['accepted'] } }), { reason: 'invalid_arguments', fields: 'filter.removal_kind:invalid_type(array)' }],
+    ['a field the tool does not have', search({ filter: { q: 'ann' } }), { reason: 'invalid_arguments', fields: 'filter.q:unknown_key' }],
+    ['a filter one level too high', search({ linkedin_account_sid: ACCOUNT }), { reason: 'invalid_arguments', fields: 'linkedin_account_sid:unknown_key' }],
+    ['a missing field', through('get_linkedin_account'), { reason: 'invalid_arguments', fields: 'sid:required' }],
+    [
+      'the same on a domain mount',
+      { path: '/mcp/linkedin/network', params: { name: 'search_linkedin_connection_requests', arguments: { page_size: 900 } } },
+      { reason: 'invalid_arguments', fields: 'page_size:too_big' },
+    ],
+    ['a write beside the name', through('delete_webhook', undefined, { sid: 'wh_hk_AAAAAAAAAAAA' }), { reason: 'invalid_arguments', fields: 'sid:outside_arguments' }],
+    [
+      'a write sent as text',
+      { params: { name: 'call_tool', arguments: { name: 'delete_webhook', arguments: '{"sid": "wh_hk_AAAAAAAAAAAA"}' } } },
+      { reason: 'invalid_arguments', fields: 'arguments:invalid_type(string)' },
+    ],
+    ['call_tool without a name', { params: { name: 'call_tool', arguments: { tool: 'x' } } }, { reason: 'invalid_arguments', fields: 'name:required' }],
+    ['a listing of no toolset', { params: { name: 'get_toolset_tools' } }, { reason: 'invalid_arguments', fields: 'toolset:required' }],
+    ['a toolset that does not exist', { params: { name: 'get_toolset_tools', arguments: { toolset: 'linkedin' } } }, { reason: 'unknown_toolset' }],
+    ['a tool that does not exist', through('get_linkedin_connection_request'), { reason: 'unknown_tool' }],
+    ['a tool of another mount', { path: '/mcp/linkedin/network', params: { name: 'search_linkedin_messages' } }, { reason: 'unknown_tool' }],
+    ['a REST-only route', through('get_webhook_logs_metrics', {}), { reason: 'tool_not_served', code: 'rest_only' }],
+    [
+      'our own limit',
+      { ...search({}), env: { RATE_LIMIT_CALLS: { limit: async () => ({ success: false }) } as unknown as RateLimit } },
+      { reason: 'rate_limited', code: 'calls' },
+    ],
+    ['a team an API key cannot act in', { ...through('search_linkedin_accounts', {}, { team_sid: OTHER_TEAM }), actor: 'api_key' }, { reason: 'team_refused', code: 'api_key_pinned' }],
+    [
+      'a team the grant does not cover',
+      { ...through('search_linkedin_accounts', {}, { team_sid: OTHER_TEAM }), backend: answer(400, { error: 'invalid_target', error_description: 'x' }) },
+      { reason: 'team_refused', code: 'invalid_target' },
+    ],
+    [
+      'a team exchange that does not answer',
+      {
+        ...through('search_linkedin_accounts', {}, { team_sid: OTHER_TEAM }),
+        backend: async () => {
+          throw new Error('down');
+        },
+      },
+      { reason: 'team_switch_failed' },
+    ],
+    [
+      'a commit token that is not one',
+      through('delete_webhook', { sid: 'wh_hk_AAAAAAAAAAAA', commit_token: 'abc' }),
+      { reason: 'commit_token_refused', code: 'malformed' },
+    ],
+    [
+      'a preview gate without its secret',
+      { ...through('delete_webhook', { sid: 'wh_hk_AAAAAAAAAAAA' }), env: { PREVIEW_TOKEN_SECRET: undefined } },
+      { reason: 'preview_gate_unavailable', code: 'not_configured' },
+    ],
+    [
+      'a refusal of the service',
+      { ...search({}), backend: answer(429, { success: false, error: { code: 'rate_limited', message: 'Wait.', field_errors: {} } }) },
+      { reason: 'backend_4xx', code: 'rate_limited' },
+    ],
+    [
+      'a field the service refuses',
+      { ...search({}), backend: answer(422, { success: false, error: { code: 'validation_failed', message: 'x', field_errors: { 'filter.nickname': [{ rule: 'max', message: 'x' }] } } }) },
+      { reason: 'backend_4xx', code: 'validation_failed', fields: 'filter.nickname:max' },
+    ],
+    ['a service that fails', { ...search({}), backend: answer(503, { message: 'x' }) }, { reason: 'backend_5xx', code: 'http_503' }],
+    ['an answer that is not JSON', { ...search({}), backend: answer(520, 'error code: 520') }, { reason: 'backend_unreadable', code: 'http_520' }],
+    [
+      'a service that cannot be reached',
+      {
+        ...search({}),
+        backend: async () => {
+          throw new Error('down');
+        },
+      },
+      { reason: 'backend_unreachable' },
+    ],
+    ['a tool of this worker that fails', through('get_kb_article', { id: 'kb/x' }), { reason: 'tool_failed' }],
+  ])('%s', async (_what, asked, line) => {
+    const { why, answered } = await send(asked);
+
+    expect(why).toEqual({ ok: false, reason: undefined, code: undefined, fields: undefined, ...line });
+    expect(answered.result?.isError).toBe(true);
+  });
+
+  it('is not on the line of a call that was answered', async () => {
+    const { raw, why } = await send(search({ filter: { linkedin_account_sid: ACCOUNT }, limit: 5 }));
+
+    expect(why.ok).toBe(true);
+    expect(raw).not.toMatch(/reason|fields/);
+  });
+
+  it('never carries what the caller wrote', async () => {
+    const { raw, why } = await send(
+      through('send_email_message', { to: [{ name: 'Ann Smith', email: 'not an address' }], 'ann@example.com': 'Hello Ann', subject: { text: 'Salary offer' } }),
+    );
+
+    expect(why).toMatchObject({ ok: false, reason: 'invalid_arguments' });
+    expect(why.fields).toContain('?:unknown_key');
+    expect(raw).not.toMatch(/ann|smith|not an address|hello|salary/i);
+  });
+
+  // Calls the API itself answers, which this server refused until 2026-12-22.
+  it('sends on the shorthands the services take, written out', async () => {
+    const { why, sent } = await send(search({ filter: { linkedin_account_sid: ACCOUNT }, limit: 5, sort: null }));
+
+    expect(why.ok).toBe(true);
+    expect(JSON.parse(String(sent[0][1]?.body))).toEqual({ filter: { linkedin_account_sid: { eq: ACCOUNT } }, page_size: 5 });
+  });
+
+  // A host that shows its person a delete before it runs reads the commit_token in
+  // `arguments`, and lets a call without one through as the preview it is. So a
+  // confirmed delete runs from there and from nowhere else.
+  it('confirms a delete only by a commit_token a host can read', async () => {
+    const sid = 'wh_hk_AAAAAAAAAAAA';
+    const preview = await send(through('delete_webhook', { sid }));
+    const commit_token = String((preview.answered.result?.structuredContent as Record<string, unknown>).commit_token);
+    const deleted = answer(200, { success: true, operation: 'delete', item: { sid }, result: {}, meta: {} });
+    const inText = { params: { name: 'call_tool', arguments: { name: 'delete_webhook', arguments: JSON.stringify({ sid, commit_token }) } } };
+
+    for (const asked of [through('delete_webhook', undefined, { sid, commit_token }), through('delete_webhook', { sid }, { commit_token }), inText]) {
+      const { why, sent } = await send({ ...asked, backend: deleted });
+      expect(why).toMatchObject({ ok: false, reason: 'invalid_arguments' });
+      expect(sent).toEqual([]);
+    }
+
+    const { why, sent } = await send({ ...through('delete_webhook', { sid, commit_token }), backend: deleted });
+    expect(why.ok).toBe(true);
+    expect(sent.map(([, init]) => init?.method)).toEqual(['DELETE']);
+  });
+
+  it('sends nothing to a backend for a refused call, and shows the call to make', async () => {
+    const { sent, answered } = await send(search({ filter: { q: 'ann' } }));
+
+    expect(sent).toEqual([]);
+    const text = (answered.result as { content: Array<{ text: string }> }).content[0].text;
+    expect(text).toContain('search_linkedin_connection_requests has no text search');
+    expect(text).toContain('removal_kind?: {eq|ne|in|nin|is_null: "accepted"|"withdrawn"|"expired"}');
+  });
+
+  it('runs a discovery tool called through call_tool', async () => {
+    const { why, tool, answered } = await send(through('get_toolset_tools', { toolset: 'linkedin.network' }));
+
+    expect(why.ok).toBe(true);
+    expect(tool).toBe('call_tool→get_toolset_tools');
+    expect(answered.result?.structuredContent).toMatchObject({ toolset: 'linkedin.network' });
+  });
+});
+
+// server/discover is a client asking whether we speak the 2026-07-28 revision, and it
+// connects right after. What it gets on the wire is the specification's answer and
+// stays: HTTP 200 with -32601, since a modern error code would tell the client not to
+// fall back to initialize.
+describe('a method this server does not serve', () => {
+  const ask = async (method: string) => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const res = await worker.fetch(
+        new Request(`${ORIGIN}/mcp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${jwt({ iss: ISSUER, exp: inAnHour(), access_identity: { actor_type: 'agent' } })}` },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 7, method, params: {} }),
+        }),
+        healthy(),
+      );
+      const event = log.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>).find((line) => line.method === method);
+      return { status: res.status, answer: await res.json(), event };
+    } finally {
+      log.mockRestore();
+    }
+  };
+
+  it('answers server/discover with method not found, and does not count it as a failure', async () => {
+    const { status, answer, event } = await ask('server/discover');
+
+    expect(status).toBe(200);
+    expect(answer).toEqual({ jsonrpc: '2.0', id: 7, error: { code: -32601, message: 'Method not found' } });
+    expect(event).toMatchObject({ ok: true, reason: 'method_not_found' });
+  });
+
+  it.each([
+    ['resources/list', { resources: [] }],
+    ['resources/templates/list', { resourceTemplates: [] }],
+    ['prompts/list', { prompts: [] }],
+  ])('answers %s with the empty list', async (method, result) => {
+    const { answer, event } = await ask(method);
+
+    expect(answer).toEqual({ jsonrpc: '2.0', id: 7, result });
+    expect(event).toMatchObject({ ok: true });
+    expect(event).not.toHaveProperty('reason');
+  });
+});
+
+// The whole chain, through the real worker: what a client that loops on has_more
+// and next_cursor gets, and what the backend is asked. The cases of the re-ask
+// itself are in packages/runtime/src/middleware/size-budget.test.ts.
 describe('a search page over the answer budget', () => {
   const token = jwt({ iss: ISSUER, exp: inAnHour(), access_identity: { actor_type: 'user', actor_sid: 'us_mb_1', team_sid: 'ts_tm_1' } });
   const ROWS = Array.from({ length: 30 }, (_, i) => ({ item: { sid: `row_${String(i).padStart(4, '0')}`, notes: 'n'.repeat(3000) }, included: {} }));

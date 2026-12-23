@@ -114,7 +114,7 @@ export const apiKeysTools: ToolDefinition[] = [
     ...base,
     name: 'search_api_keys',
     description:
-      "List the team's API keys for an access audit: which keys exist, what each can do (permissions), their status, when each was last_used_at and when each expires. Filter by status for live vs dead keys, by last_used_at.lt for stale keys to revoke at offboarding, or by expires_at for keys expiring soon. The secret is never returned (only token_prefix + token_last4). include:[\"metrics\"] attaches per-key counts; page_size:0 returns counts only.",
+      "List the team's API keys for an access audit: which keys exist, what each can do (permissions), their status, when each was last_used_at and when each expires. Filter by status for live vs dead keys, by last_used_at (lt a date) for stale keys to revoke at offboarding, or by expires_at for keys expiring soon. The secret is never returned (only token_prefix + token_last4). include:[\"metrics\"] attaches per-key counts; page_size:0 returns counts only.",
     toolClass: 'typical',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/api-keys/search' },
     operation: 'search',

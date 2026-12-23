@@ -106,7 +106,7 @@ const LinkedinConnectionRequestFilter = z.object({
   client_reference: filterOp(z.string(), ['eq', 'ne', 'in', 'nin', 'is_null']).optional()
     .describe('The key the caller gave at send time; exact match, is_null:true = sends made without one.'),
   removal_kind: filterOp(LinkedinConnectionRequestRemovalKind, ['eq', 'ne', 'in', 'nin', 'is_null']).optional()
-    .describe('is_null:true = pending; eq to split accepted / withdrawn / expired.'),
+    .describe('eq to split accepted / withdrawn / expired, with deleted_at is_null:false beside it; is_null:true = pending.'),
   sent_at: filterOp(z.string(), ['gte', 'lte', 'gt', 'lt', 'is_null']).optional(), // nullable: sync rows with unknown send time
   resend_available_at: filterOp(z.string(), ['gte', 'lte', 'gt', 'lt', 'is_null']).optional(),
   created_at: filterOp(z.string(), ['gte', 'lte', 'gt', 'lt']).optional(),
@@ -153,7 +153,7 @@ export const linkedinConnectionRequestsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_connection_requests',
     description:
-      'List outbound LinkedIn connection requests (invitations we sent) with filters, sorting, cursor pagination and filter.q, a LIKE (substring) over the note. Pending rows have removal_kind IS NULL; terminal rows are accepted / withdrawn / expired (deleted_at set). include[] can eager-load linkedin_account.',
+      'List outbound LinkedIn connection requests (invitations we sent). Without a filter: the pending ones. The accepted / withdrawn / expired ones are soft-deleted rows, so ask for them with deleted_at beside the kind: filter {"deleted_at": {"is_null": false}, "removal_kind": {"eq": "accepted"}}. Filters by account, person, client_reference and dates; sorting and cursor pagination; no text search. include[] can eager-load linkedin_account.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-connection-requests/search' },
     operation: 'search',

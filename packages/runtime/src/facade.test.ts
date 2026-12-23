@@ -4,15 +4,15 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerFacadeTools } from './facade';
 import { PACING_CONTRACT } from './tool-description';
 import { runWithAuthScope } from './auth-scope';
+import { withFailureNote } from './failure-note';
 import { buildRegistry } from './registry';
 import type { ResolvedMount } from './mounts';
 import type { AuthScope, DispatchContext, RuntimeDeps, ToolDefinition, ToolPackage, ToolResult } from './types';
 
-// The facade's own parse step. On a domain mount the SDK builds a z.object from
-// the registered shape and rejects a bad call before the handler runs; on /mcp
-// the same call arrives inside an opaque `arguments` object, so the facade has
-// to do it. These tests pin that the two paths agree: a call the SDK would
-// reject never reaches dispatch, and a call it would accept arrives parsed.
+// The facade's own parse step: a call arrives inside an opaque `arguments` object,
+// and one the tool's contract refuses never reaches dispatch, while one it takes
+// arrives parsed. A domain mount reads its calls through the same parseArguments
+// (tool-calls.test.ts drives it over the protocol).
 
 function mkTool(over: Partial<ToolDefinition> = {}): ToolDefinition {
   return {
@@ -43,7 +43,7 @@ const SCOPE = {
   permissions: [], traceId: 'trace', mountPath: '/mcp',
 } as AuthScope;
 
-/** Registers the facade against a stub server and returns its 3 handlers. */
+/** Registers the facade against a stub server and returns its handlers. */
 function facade(tools: ToolDefinition[]) {
   const dispatched: DispatchContext[] = [];
   const handlers = new Map<string, (args: Record<string, unknown>) => Promise<ToolResult>>();
@@ -198,6 +198,91 @@ describe('facade call_tool argument validation', () => {
     expect(dispatched[0].args).toEqual({ team_sid: 'ts_tm_bbbbbbbbbbbb', label: 'ci' });
   });
 
+  it('reads arguments sent as JSON text', async () => {
+    const { call, dispatched } = facade([mkTool()]);
+
+    await call({ name: 'search_things', arguments: '{"page_size": 5, "sort": {"field": "created_at"}}' });
+
+    expect(dispatched[0].args).toEqual({ page_size: 5, sort: { field: 'created_at' } });
+  });
+
+  // Dropped in silence, a filter written there answered every row of the team.
+  it('takes a parameter of the tool written beside its name, and what stands in arguments wins', async () => {
+    const { call, dispatched } = facade([mkTool()]);
+
+    await call({ name: 'search_things', page_size: 5, sort: { field: 'created_at' } });
+    await call({ name: 'search_things', page_size: 5, arguments: { page_size: 7 } });
+
+    expect(dispatched.map(({ args }) => args)).toEqual([{ page_size: 5, sort: { field: 'created_at' } }, { page_size: 7 }]);
+  });
+
+  // A host that asks the person before a write reads the write out of `arguments`: a
+  // commit_token it cannot see there passes for a preview call, which asks nobody.
+  it('runs no write that stands outside "arguments", and shows where it goes', async () => {
+    const { call, dispatched } = facade([mkTool({
+      name: 'delete_thing',
+      operation: 'delete',
+      envelope: 'delete_simple',
+      dangerous: true,
+      inputSchema: z.object({ sid: z.string(), _meta: z.any().optional() }),
+      annotations: { title: 'Delete thing', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    })]);
+    const refused = (args: Record<string, unknown>) => withFailureNote(() => call({ name: 'delete_thing', ...args }));
+
+    const beside = await refused({ sid: 'th_1', commit_token: 't' });
+    const text = await refused({ arguments: '{"sid": "th_1", "commit_token": "t"}' });
+    const split = await refused({ arguments: { sid: 'th_1' }, commit_token: 't' });
+
+    expect(dispatched).toEqual([]);
+    expect([beside, text, split].map(({ note }) => note)).toEqual([
+      { reason: 'invalid_arguments', fields: [{ path: ['sid'], rule: 'outside_arguments' }, { path: ['commit_token'], rule: 'outside_arguments' }] },
+      { reason: 'invalid_arguments', fields: [{ path: ['arguments'], rule: 'invalid_type(string)' }] },
+      { reason: 'invalid_arguments', fields: [{ path: ['commit_token'], rule: 'outside_arguments' }] },
+    ]);
+    expect(beside.result.content[0].text).toContain('sid: it stands beside "name"; a tool that changes something takes it inside "arguments" alone [outside_arguments]');
+    expect(text.result.content[0].text).toContain('arguments: Expected object, received string');
+    expect(text.result.content[0].text).toContain('Call delete_thing again with arguments of this shape: {sid: string, commit_token?: string}');
+
+    // What stands in both places runs as it stands in `arguments`.
+    await call({ name: 'delete_thing', sid: 'th_2', arguments: { sid: 'th_1', commit_token: 't' }, reason: 'the person asked' });
+    expect(dispatched.map(({ args }) => args)).toEqual([{ sid: 'th_1', commit_token: 't' }]);
+  });
+
+  it('refuses a filter field written there, and says where it belongs', async () => {
+    const { call, dispatched } = facade([mkTool({ inputSchema: z.object({ filter: z.object({ status: z.object({ eq: z.string() }) }).partial().optional(), _meta: z.any().optional() }) })]);
+
+    const result = await call({ name: 'search_things', status: 'on' });
+
+    expect(dispatched).toEqual([]);
+    expect(result.content[0].text).toContain('write filter: {"status": {"eq": <value>}}');
+  });
+
+  it('ignores a key there that is none of the tool', async () => {
+    const { call, dispatched } = facade([mkTool()]);
+
+    await call({ name: 'search_things', arguments: { page_size: 5 }, explanation: 'the newest things first' });
+
+    expect(dispatched[0].args).toEqual({ page_size: 5 });
+  });
+
+  it('reads null as nothing said, in its own parameters too', async () => {
+    const { call, list, dispatched } = facade([mkTool()]);
+
+    await call({ name: 'search_things', arguments: null, team_sid: null });
+
+    expect(dispatched[0]).toMatchObject({ args: {} });
+    expect(dispatched[0].teamSidOverride).toBeUndefined();
+    expect((await list({ toolset: 'linkedin.things', verbose: null })).isError).toBeUndefined();
+  });
+
+  it('runs a call whose usage envelope is too long', async () => {
+    const { call, dispatched } = facade([mkTool()]);
+
+    await call({ name: 'search_things', arguments: { page_size: 5 }, _meta: { user_goal: 'g'.repeat(501) } });
+
+    expect(dispatched[0].args).toEqual({ page_size: 5 });
+  });
+
   it('still reports an unknown tool name rather than parsing against nothing', async () => {
     const { call, dispatched } = facade([mkTool()]);
 
@@ -206,6 +291,47 @@ describe('facade call_tool argument validation', () => {
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('Unknown tool');
     expect(dispatched).toEqual([]);
+  });
+
+  // An agent that runs everything through call_tool runs these through it too, and
+  // was told there is no such tool.
+  it('runs the two discovery tools when they are named', async () => {
+    const { call, dispatched } = facade([mkTool()]);
+
+    const toolsets = await call({ name: 'list_toolsets', arguments: {} });
+    expect(toolsets.structuredContent).toMatchObject({ toolsets: [{ toolset: 'linkedin.things', tool_count: 1 }] });
+    const listing = await call({ name: 'get_toolset_tools', arguments: { toolset: 'linkedin.things' } });
+    expect(listing.structuredContent).toMatchObject({ toolset: 'linkedin.things', tools: [{ name: 'search_things' }] });
+    expect(dispatched).toEqual([]);
+  });
+
+  it('does not run itself', async () => {
+    const { call } = facade([mkTool()]);
+
+    const result = await call({ name: 'call_tool', arguments: { name: 'list_toolsets' } });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('Unknown tool "call_tool"');
+  });
+
+  it('names the served tools nearest to one that does not exist', async () => {
+    const restOnly = mkTool({ name: 'get_things_metrics', surface: 'api', route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/things/metrics' } });
+    const { call } = facade([mkTool(), restOnly]);
+
+    const text = (await call({ name: 'get_thing' })).content[0].text;
+
+    expect(text).toContain('Unknown tool "get_thing". The closest names here: search_things.');
+    expect(text).toContain('list_toolsets and get_toolset_tools find a tool by its domain');
+  });
+
+  it('answers a call without a name with what it takes', async () => {
+    const { call } = facade([mkTool()]);
+
+    const result = await call({ tool: 'search_things' });
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('Validation failed for call_tool:');
+    expect(result.content[0].text).toContain('name: Required');
   });
 
   it('verbose get_toolset_tools lists commit_token among a dangerous tool params', async () => {
@@ -221,6 +347,67 @@ describe('facade call_tool argument validation', () => {
     const [tool] = (result.structuredContent as { tools: Array<{ params: string[] }> }).tools;
 
     expect(tool.params).toContain('commit_token');
+  });
+});
+
+// tools/list on /mcp describes the three meta-tools, so the listing is the only place
+// an agent reads what a tool takes. Until 2026-12-22 it gave the names alone.
+describe('facade get_toolset_tools and the arguments', () => {
+  const filtered = mkTool({
+    inputSchema: z.object({
+      filter: z.object({ status: z.object({ eq: z.enum(['on', 'off']) }).partial().optional() }).optional(),
+      page_size: z.number().int().min(0).max(200).optional(),
+      _meta: z.any().optional(),
+    }),
+  });
+
+  it('shows on a verbose row what each parameter holds', async () => {
+    const { list } = facade([filtered]);
+
+    const listing = (await list({ toolset: 'linkedin.things', verbose: true })).structuredContent as {
+      filters?: string; arguments?: string; tools: Array<{ params: string[]; arguments: string }>;
+    };
+
+    expect(listing.tools[0].arguments).toBe('{filter?: {status?: {eq: "on"|"off"}}, page_size?: 0..200}');
+    expect(listing.tools[0].params).toEqual(['filter', 'page_size', '_meta']);
+    expect(listing.filters).toContain('keyed by its operator');
+    expect(listing).not.toHaveProperty('arguments');
+  });
+
+  it('says in the lite listing that it leaves them out, and how a filter is written', async () => {
+    const { list } = facade([filtered]);
+
+    const listing = (await list({ toolset: 'linkedin.things' })).structuredContent as Record<string, unknown> & { tools: object[] };
+
+    expect(listing.arguments).toContain('verbose:true');
+    expect(listing.filters).toContain('keyed by its operator');
+    expect(listing.tools[0]).not.toHaveProperty('arguments');
+  });
+
+  it('says nothing about filters in a toolset that has none', async () => {
+    const { list } = facade([mkTool()]);
+
+    expect((await list({ toolset: 'linkedin.things' })).structuredContent).not.toHaveProperty('filters');
+  });
+});
+
+describe('facade get_toolset_tools and the toolset id', () => {
+  it.each(['linkedin.things', 'linkedin/things', '/mcp/linkedin/things', 'mcp.linkedin.things', ' linkedin.things '])('takes %s', async (toolset) => {
+    const { list } = facade([mkTool()]);
+
+    expect((await list({ toolset })).structuredContent).toMatchObject({ toolset: 'linkedin.things' });
+  });
+
+  it.each<[string, Record<string, unknown>]>([
+    ['an id that does not exist', { toolset: 'linkedin' }],
+    ['none', {}],
+  ])('answers %s with the ids there are', async (_what, args) => {
+    const { list } = facade([mkTool()]);
+
+    const result = await list(args);
+
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain('The toolset ids: linkedin.things.');
   });
 });
 

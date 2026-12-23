@@ -8,6 +8,7 @@ import {
   VALIDATE_TWIN_TIMEOUT_MS,
 } from './preview-gate';
 import { withBackendCalls } from '../backend-calls';
+import { withFailureNote } from '../failure-note';
 import type { CommitTokenStore, DispatchContext, RuntimeDeps, ToolDefinition, ToolResult } from '../types';
 
 const SECRET = 'unit-secret';
@@ -166,9 +167,28 @@ describe('preview-gate middleware', () => {
     expect(seenArgs).not.toHaveProperty('commit_token');
 
     // reuse -> rejected
-    const reuse = await gate(mkCtx({ ...args, commit_token: token }, deps), async () => passthrough());
+    const { result: reuse, note } = await withFailureNote(() => gate(mkCtx({ ...args, commit_token: token }, deps), async () => passthrough()));
+    expect(note).toEqual({ reason: 'commit_token_refused', code: 'already_used' });
     expect(reuse.isError).toBe(true);
     expect(reuse.content[0].text).toMatch(/already used/i);
+  });
+
+  it.each<[string, CommitTokenStore | undefined, string]>([
+    ['there is no store', undefined, 'no_store'],
+    ['the store fails', { get: async () => null, put: () => Promise.reject(new Error('KV down')) }, 'store_failed'],
+  ])('phase 2 does not execute when %s, and notes it', async (_what, store, code) => {
+    const args = { sid: 'ln_ac_1' };
+    const minted = await makePreviewGate(mkDeps(memStore().store, SECRET))(mkCtx({ ...args }, mkDeps(memStore().store, SECRET)), passthrough);
+    const deps = mkDeps(store, SECRET);
+
+    const { result, note } = await withFailureNote(() =>
+      makePreviewGate(deps)(mkCtx({ ...args, commit_token: minted.structuredContent!.commit_token }, deps), async () => {
+        throw new Error('the action must not run');
+      }),
+    );
+
+    expect(result.isError).toBe(true);
+    expect(note).toEqual({ reason: 'preview_gate_unavailable', code });
   });
 
   it('phase 2 rejects a forged token', async () => {
@@ -229,8 +249,9 @@ describe('preview gate: backend validate twin', () => {
     });
     const deps = depsWithBackend();
 
-    const result = await makePreviewGate(deps)(mkCtx({ sid: 'ln_ac_1' }, deps), never);
+    const { result, note } = await withFailureNote(() => makePreviewGate(deps)(mkCtx({ sid: 'ln_ac_1' }, deps), never));
 
+    expect(note).toEqual({ reason: 'backend_4xx', code: 'validation_failed', fields: [{ path: ['types'], rule: 'required' }] });
     // Rendered by the same mapper the real call goes through, so the agent reads
     // at preview exactly what it would have read at commit.
     expect(result.isError).toBe(true);

@@ -173,7 +173,7 @@ export const linkedinConversationsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_conversations',
     description:
-      'Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter.can_reply.eq=true for known text replies and filter.is_sponsored.eq=false to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter.conversation_hash.eq. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.',
+      'Search stored LinkedIn, Sales Navigator and Recruiter threads. Filter by account, contact IDs, messenger_type, event count or activity and sync times. Use filter {"can_reply": {"eq": true}} for known text replies and filter {"is_sponsored": {"eq": false}} to exclude ads and unknowns in the regular inbox. For a LinkedIn thread ID (2-...==), use filter {"conversation_hash": {"eq": "<hash>"}}. The q field only searches nicknames. Supports sorting, cursor pagination and include[] for the parent account and last 50 messages. Live rows by default. Set page_size to 0 for a count.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-conversations/search' },
     operation: 'search',

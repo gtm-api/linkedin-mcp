@@ -312,7 +312,7 @@ export const massActionsTools: ToolDefinition[] = [
     ...base,
     name: 'search_mass_actions',
     description:
-      "List the team's bulk runs with filter, sort and cursor pagination. Filter by title (eq / in, or q to search it), status (active / paused), paused_reason, target_entity, canary_satisfied_at (is_null:true = the canary gate is still closed), or the created / updated / started / settled time ranges. status is a CONTROL axis, not an outcome: to learn how a run went call get_mass_actions_metrics or get_mass_action with include=metrics. Stopped runs are excluded unless deleted_at is filtered explicitly. page_size:0 returns the count alone. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.",
+      "List the team's bulk runs with filter, sort and cursor pagination. Filter by title (eq / in, or q to search it), status (active / paused), paused_reason, target_entity, canary_satisfied_at (is_null:true = the canary gate is still closed), or the created / updated / started / settled time ranges. status is a CONTROL axis, not an outcome: to learn how a run went call get_mass_actions_metrics or get_mass_action with include: [\"metrics\"]. Stopped runs are excluded unless deleted_at is filtered explicitly. page_size:0 returns the count alone. Refused with 403 account_slice_not_served for a key or member limited to selected accounts.",
     toolClass: 'typical',
     route: { service: 'orchestration', method: 'POST', pathTemplate: '/api/mass-actions/search' },
     operation: 'search',
@@ -327,7 +327,7 @@ export const massActionsTools: ToolDefinition[] = [
     ...base,
     name: 'get_mass_action',
     description:
-      'Fetch one bulk run by sid: the plan that runs, status / paused_reason / hold_till, the canary gate and settled_at. include=metrics adds the item breakdown, which is where outcome lives.',
+      'Fetch one bulk run by sid: the plan that runs, status / paused_reason / hold_till, the canary gate and settled_at. include: ["metrics"] adds the item breakdown, which is where outcome lives.',
     toolClass: 'trivial',
     route: { service: 'orchestration', method: 'GET', pathTemplate: '/api/mass-actions/{sid}', sidParam: 'sid' },
     operation: 'get',
@@ -381,7 +381,7 @@ export const massActionsTools: ToolDefinition[] = [
       [
         'Commit a previewed plan into a running bulk dispatch. Requires the commit_token from preview_mass_action over EXACTLY these inputs: the server re-derives the HMAC, so an edited plan, a changed scope or a different caller is 422 invalid_commit_token, and a token older than 15 minutes is 422 commit_token_expired. Re-preview in either case.',
         '',
-        'Re-runs the preview validation, inserts the run and its items and starts dispatching. Always asynchronous: the returned sid is the monitoring handle (get_mass_action with include=metrics, get_mass_actions_metrics, or the mass-actions.settled / .paused webhooks).',
+        'Re-runs the preview validation, inserts the run and its items and starts dispatching. Always asynchronous: the returned sid is the monitoring handle (get_mass_action with include: ["metrics"], get_mass_actions_metrics, or the mass-actions.settled / .paused webhooks).',
         '',
         'With canary_mode=first_item only item 1 runs until it succeeds; a canary failure pauses the run with paused_reason=canary_failed (retry the item and resume, release the gate, or delete; left for 7 days it settles itself). A sender\'s spent daily budget pauses the run with limit_reached and hold_till at the budget\'s reset, and it resumes by itself. A none-scope run starts empty until leads are appended.',
       ].join('\n'),

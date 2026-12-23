@@ -147,12 +147,12 @@ The server exposes exactly three MCP tools. Discovery is progressive: an agent l
   },
   {
     "name": "get_toolset_tools",
-    "description": "List the tools in a toolset. Default (lite) returns name + title + one-line summary; pass verbose:true for full descriptions, safety flags, and parameter names. Run one via call_tool.",
+    "description": "List the tools in a toolset. Default (lite) returns name + title + one-line summary; pass verbose:true for full descriptions, safety flags and the arguments each tool takes, which is what to read before the first call of a tool. Run one via call_tool.",
     "input_schema": {
       "type": "object",
       "properties": {
         "toolset": { "type": "string", "description": "Toolset id from list_toolsets, e.g. \"linkedin.messaging\"." },
-        "verbose": { "type": "boolean", "description": "Include full descriptions + parameter names." }
+        "verbose": { "type": "boolean", "description": "Include full descriptions + the arguments of each tool." }
       },
       "required": ["toolset"]
     }
@@ -164,7 +164,7 @@ The server exposes exactly three MCP tools. Discovery is progressive: an agent l
       "type": "object",
       "properties": {
         "name": { "type": "string", "description": "Exact tool name." },
-        "arguments": { "type": "object", "description": "The tool's arguments object." }
+        "arguments": { "type": "object", "description": "The tool's arguments object, as get_toolset_tools with verbose:true shows it." }
       },
       "required": ["name"]
     }

@@ -103,13 +103,14 @@ Call them in this order:
 1. `list_toolsets` takes no arguments and returns the domains, for example `linkedin.messaging`.
 2. `get_toolset_tools` takes `toolset`, and optionally `verbose: true`. The default is a lite
    listing of name, title and a one-line summary. Pass `verbose` when you need full descriptions,
-   safety flags and parameter names, which you do before your first call to any tool.
+   safety flags and the arguments each tool takes (names, types, allowed values), which you do
+   before your first call to any tool.
 3. `call_tool` takes `name` and `arguments` and runs the action. Arguments are validated against
    that action's own schema, so a typo comes back as a typed error rather than a silent no-op.
 
 **Never guess a tool name.** The catalog changes as toolsets ship, and a guessed name is a failed
 call at best. Discover, then invoke. If you need one action twice in a session, keep the name and
-its parameter list from the `verbose` listing rather than re-reading it.
+its arguments from the `verbose` listing rather than re-reading it.
 
 ## Outward actions are gated
 
@@ -161,8 +162,8 @@ the code.
 - `401 invalid_token` on a key means the key is wrong, revoked, or the account is suspended.
 - A permission failure means the key was minted with a narrower scope than the action needs. Keys
   carry an explicit permission slice; the fix is a new key, not a retry.
-- A validation failure names the field. Re-read the parameter list with
-  `get_toolset_tools verbose: true` rather than guessing the shape.
+- A validation failure names the field and carries the arguments the action takes. Correct the call
+  from that rather than guessing the shape.
 
 Read the code, act on it once, and surface it. Retrying an auth or permission failure never
 changes the answer.

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { dispatch } from './dispatcher';
 import { backendFetch } from './backend-client';
+import { type FailureNote, withFailureNote } from './failure-note';
 import type { DispatchContext, RuntimeDeps, ToolDefinition } from './types';
 
 // The status-vs-envelope decision table. Everything else in dispatch() is a
@@ -70,5 +71,36 @@ describe('dispatch status/envelope routing', () => {
     const r = await dispatch(ctx);
     expect(r.isError).toBe(true);
     expect(r.content[0].text).toMatch(/timeout/i);
+  });
+});
+
+// The renderers above word the refusal for the caller; what the log says of it is
+// noted here, where it is known which of them the answer went to.
+describe('dispatch notes why a call was not answered', () => {
+  const receipt: ToolDefinition = { ...tool, writeReceipt: { matches: () => false, advice: 'Look first.' } };
+  const local: ToolDefinition = {
+    ...tool,
+    localHandler: async () => {
+      throw new Error('index down');
+    },
+  };
+
+  it.each<[string, ToolDefinition, Awaited<ReturnType<typeof backendFetch>>, FailureNote | null]>([
+    ['nothing on success', tool, { kind: 'ok', status: 200, envelope: { success: true } }, null],
+    ['the service\'s code', tool, { kind: 'ok', status: 404, envelope: { success: false, error: { code: 'not_found' } } }, { reason: 'backend_4xx', code: 'not_found', fields: [] }],
+    ['the status without an envelope', tool, { kind: 'ok', status: 502, envelope: {} }, { reason: 'backend_5xx', code: 'http_502', fields: [] }],
+    ['the fuse', tool, { kind: 'transport_error', reason: 'timeout', detail: 'abort' }, { reason: 'backend_timeout' }],
+    ['a dead connection', tool, { kind: 'transport_error', reason: 'network', detail: 'x' }, { reason: 'backend_unreachable' }],
+    ['a body that is not JSON', tool, { kind: 'transport_error', reason: 'non_json', status: 520, detail: 'x' }, { reason: 'backend_unreadable', code: 'http_520' }],
+    ['a write nothing proves', receipt, { kind: 'ok', status: 200, envelope: { success: true } }, { reason: 'write_not_confirmed' }],
+    ['a tool of this worker', local, { kind: 'ok', status: 200, envelope: {} }, { reason: 'tool_failed' }],
+  ])('%s', async (_what, definition, answer, expected) => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(answer);
+
+    const { result, note } = await withFailureNote(() => dispatch({ ...ctx, tool: definition, scope: { traceId: 't' } as DispatchContext['scope'] }));
+
+    expect(note).toEqual(expected);
+    expect(result.isError ?? false).toBe(expected !== null);
   });
 });

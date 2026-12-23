@@ -111,7 +111,7 @@ export const oauthClientsTools: ToolDefinition[] = [
     ...base,
     name: 'search_oauth_clients',
     description:
-      "List registered OAuth applications for the caller's team (plus platform clients when team_sid.is_null). Filter by status, client_id, registration_kind, is_confidential; include:[\"active_sessions\"] to see the agents connected through each app (requires sessions.view). No full-text: filter by name / client_id. page_size:0 returns counts only.",
+      "List registered OAuth applications for the caller's team (plus platform clients when team_sid is_null:true). Filter by status, client_id, registration_kind, is_confidential; include:[\"active_sessions\"] to see the agents connected through each app (requires sessions.view). No full-text: filter by name / client_id. page_size:0 returns counts only.",
     toolClass: 'typical',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/oauth-clients/search' },
     operation: 'search',

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { z } from 'zod';
+import { withFailureNote } from '../failure-note';
 import { applySizeBudget, makeSizeBudget, resultChars } from './size-budget';
 import type { DispatchContext, RuntimeDeps, ToolDefinition, ToolResult } from '../types';
 
@@ -696,7 +697,8 @@ describe('size-budget middleware', () => {
 
     it.each([1, 2])('keeps the cursor in place if the first member cannot fit (page size %s)', async (size) => {
       const rows = [{ profile_id: '0', headline: 'x'.repeat(48_000) }, { profile_id: '1', headline: 'small' }];
-      const out = await gate({ ...ctx, tool: memberTool, args: { page_size: size } }, async () => groupPage(rows, 0, size));
+      const { result: out, note } = await withFailureNote(() => gate({ ...ctx, tool: memberTool, args: { page_size: size } }, async () => groupPage(rows, 0, size)));
+      expect(note).toEqual({ reason: 'answer_too_large' });
       expect(out.isError).toBe(true);
       expect(truncationOf(out)).toMatchObject({ over_budget: true, returned: 0, how_to_get_the_rest: out.content[0].text });
       expect(out.content[0].text).toContain('same cursor');

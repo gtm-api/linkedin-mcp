@@ -2,6 +2,8 @@ import type { DispatchContext, RuntimeDeps, ToolResult } from '../types';
 import type { ToolMiddleware } from '../chain';
 import { backendFetch } from '../backend-client';
 import { mapErrorEnvelope } from '../error-map';
+import { noteBackendFailure } from '../failure-note';
+import { refusal } from '../tool-calls';
 
 // Human-in-the-loop consent gate for tools flagged `dangerous: true`
 // (destructive / paid). Stateless, HMAC commit-token design (ported from the
@@ -135,10 +137,6 @@ export async function verifyCommitToken(
   return { ok: true, jti: payload.jti };
 }
 
-function errorResult(text: string): ToolResult {
-  return { content: [{ type: 'text', text }], isError: true };
-}
-
 // One line saying what the confirmed call will do, built from the arguments
 // alone: nothing here resolves an id, so ids stay ids (no names).
 // Long values are cut so a message body does not swallow the line.
@@ -191,7 +189,10 @@ async function validateOnBackend(ctx: DispatchContext): Promise<ToolResult | 'pa
 
   const env = res.envelope as { success?: boolean; operation?: string } | null;
   if (env?.success === true && env.operation === 'validate') return 'passed';
-  if (env?.success === false && res.status >= 400) return mapErrorEnvelope(res.status, env as never, ctx);
+  if (env?.success === false && res.status >= 400) {
+    noteBackendFailure(res.status, env);
+    return mapErrorEnvelope(res.status, env as never, ctx);
+  }
   return 'unavailable';
 }
 
@@ -299,8 +300,9 @@ export function makePreviewGate(deps: RuntimeDeps): ToolMiddleware {
 
     const gate = deps.config.previewGate;
     if (!gate.enabled || !gate.secret) {
-      return errorResult(
+      return refusal(
         `${ctx.tool.name} is a protected action but the preview gate is not configured on this server; refusing to execute (fail-closed).`,
+        { reason: 'preview_gate_unavailable', code: 'not_configured' },
       );
     }
 
@@ -321,17 +323,19 @@ export function makePreviewGate(deps: RuntimeDeps): ToolMiddleware {
     }
 
     const verdict = await verifyCommitToken(provided, ctx.tool.name, argsHash, gate.secret, nowMs, team);
-    if (!verdict.ok) return errorResult(FAIL_MESSAGES[verdict.reason]);
+    if (!verdict.ok) return refusal(FAIL_MESSAGES[verdict.reason], { reason: 'commit_token_refused', code: verdict.reason });
 
     const store = deps.commitTokens;
-    if (!store) return errorResult('The preview-gate store is unavailable; refusing to execute (fail-closed).');
+    if (!store) {
+      return refusal('The preview-gate store is unavailable; refusing to execute (fail-closed).', { reason: 'preview_gate_unavailable', code: 'no_store' });
+    }
     try {
       if (await store.get(verdict.jti)) {
-        return errorResult('This confirmation token was already used. Request a fresh preview.');
+        return refusal('This confirmation token was already used. Request a fresh preview.', { reason: 'commit_token_refused', code: 'already_used' });
       }
       await store.put(verdict.jti, '1', Math.max(60, gate.ttlSeconds + 30));
     } catch {
-      return errorResult('Could not record the confirmation token (fail-closed); not executing.');
+      return refusal('Could not record the confirmation token (fail-closed); not executing.', { reason: 'preview_gate_unavailable', code: 'store_failed' });
     }
 
     const { commit_token: _drop, ...rest } = ctx.args;
