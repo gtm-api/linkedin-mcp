@@ -1105,7 +1105,7 @@ export const linkedinAccountsTools: ToolDefinition[] = [
     ...base,
     name: 'check_linkedin_account_target_block',
     description:
-      'Check whether a target person can be reached from this account (not blocked / out of network). Probes from the account itself; when the platform cannot obtain an independent second viewpoint the outcome is `inconclusive` rather than a guess.',
+      'Check whether this account can reach a person. A restricted profile (VoyagerServiceException) needs a successful independent read to confirm a new block. An inaccessible identifier (VoyagerUserVisibleException) cannot establish a block. Use outcome, not the exception alone. Stop retries on target_blocked.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/check-target-block', sidParam: 'sid' },
     operation: 'action',
@@ -1121,7 +1121,15 @@ export const linkedinAccountsTools: ToolDefinition[] = [
       force: z.boolean().optional().describe('Bypass a cached result and re-probe.'),
       ...usageMetaField,
     }),
-    outputSchema: McpActionResponse(LinkedinAccount),
+    outputSchema: McpActionResponse(LinkedinAccount, z.object({
+      outcome: z.string().describe('The verdict is not_blocked, target_blocked, target_unavailable, inconclusive or skipped_recent. Only target_blocked confirms a block.'),
+      block_log_sid: z.string().nullable(),
+      already_recorded: z.boolean(),
+      // An OpenAPI 3.0 string enum excludes null even with nullable set. A pattern keeps both contracts aligned.
+      target_resolved_via: z.string().regex(/^(ledger|corpus|browser)$/).nullable().optional()
+        .describe('Source of the resolved identifier (ledger, corpus or browser). Null when the input already supplied it.'),
+      exceptionClass: z.string().optional().describe('Reported by the affected account only. VoyagerServiceException with GraphQL 404 indicates a restricted member. A block requires an independent read of the same member. VoyagerUserVisibleException with GraphQL 403 indicates an inaccessible profile, including an unknown identifier. Other LinkedIn classes may appear.'),
+    }).passthrough()),
     annotations: { title: 'Check target reachability', ...ACT },
   },
   {

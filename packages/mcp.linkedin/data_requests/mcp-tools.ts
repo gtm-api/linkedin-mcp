@@ -139,7 +139,7 @@ const DataRequest = z.object({
   // already projects the payload as rows / the item, 2026-09-28); the stored
   // payload reads back here, on the row itself.
   result_ref: z.union([z.string(), z.record(z.unknown()), z.array(z.unknown())]).nullable()
-    .describe('The stored result payload (inline object/array, or a string pointer). Null on the receipt a scrape / enrich response embeds as result.data_request: that response carries the data as rows / the item, and get_data_request by sid reads the stored payload back.'),
+    .describe('Stored result (inline object/array or a string pointer). A failed lite profile lookup can store only {exceptionClass} here. Check status before using the result as data. Null on the receipt embedded as result.data_request. Use get_data_request by sid to read it back.'),
   error_code: z.string().nullable(),
 
   // Audit: AccessIdentityValue (general/KNOWLEDGE.md "Authorization model").

@@ -17,6 +17,24 @@ const tool: ToolDefinition = {
 const ctx = { tool } as DispatchContext;
 
 describe('mapErrorEnvelope', () => {
+  it.each(['VoyagerServiceException', 'VoyagerUserVisibleException'])('shows the profile refusal %s in text and structured content', (exceptionClass) => {
+    const env = { success: false as const, error: {
+      code: 'not_found', message: 'Profile unavailable', context: { reason: 'target_not_found', exceptionClass },
+    } };
+    const result = mapErrorEnvelope(404, env, ctx);
+    expect(result.content[0].text).toContain(exceptionClass);
+    expect(result.structuredContent).toEqual(env);
+  });
+
+  it.each([[429, 'rate_limited'], [503, 'service_unavailable']] as const)('keeps the diagnostic on a transient %s', (status, code) => {
+    const env = { success: false as const, error: {
+      code, message: 'Try later', context: { exceptionClass: 'OtherException' },
+    } };
+    const result = mapErrorEnvelope(status, env, ctx);
+    expect(result.content[0].text).toContain('exceptionClass: OtherException');
+    expect(result.structuredContent).toEqual(env);
+  });
+
   it('preserves the backend instruction to check the group after a lost receipt', () => {
     const message = 'Check the group in LinkedIn before trying again.';
     const env = { success: false as const, error: {

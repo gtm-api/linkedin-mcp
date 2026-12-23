@@ -33,6 +33,9 @@ export function mapErrorEnvelope(
   const code = e.code ?? 'internal_error';
   const tool = ctx.tool.name;
   const lines: string[] = [];
+  if (['not_found', 'validation_failed', 'service_unavailable', 'rate_limited'].includes(code) && typeof e.context?.exceptionClass === 'string') {
+    lines.push(`exceptionClass: ${e.context.exceptionClass}`);
+  }
 
   switch (code) {
     case 'validation_failed': {
