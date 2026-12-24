@@ -92,7 +92,7 @@ const ApiRequestFilter = z.object({
   error_reason: filterOp(z.string(), ['eq', 'ne', 'in', 'nin', 'is_null']).optional()
     .describe('The sub-code inside error.context (bucket_saturated, account_rate_exceeded, not_connected): what a status alone cannot say.'),
   error_cause: filterOp(z.string(), ['eq', 'ne', 'in', 'nin', 'is_null']).optional()
-    .describe('The specific trigger a layered gate adds (held, daily_saturation, delay_not_elapsed, linkedin_quota_hit): held means a person paused the account, daily_saturation means the limit is spent, and a 429 does not tell them apart.'),
+    .describe('The specific trigger behind the reason. Of a 429 on a LinkedIn action: held and daily_saturation both mean the day\'s limit of that action is spent (until the daily reset), delay_not_elapsed the gap between two calls (seconds), linkedin_quota_hit a lock of LinkedIn\'s own. The status alone does not tell them apart.'),
   occurred_at: filterOp(z.string(), ['eq', 'gte', 'lte', 'gt', 'lt']).optional()
     .describe('ISO 8601 UTC. The only time axis on search; ignored on metrics, where period is the window.'),
   trace_id: filterOp(z.string(), ['eq', 'in', 'is_null']).optional()
@@ -130,7 +130,7 @@ export const apiRequestsTools: ToolDefinition[] = [
     ...base,
     name: 'search_api_requests',
     description:
-      'List the team\'s external API requests newest first: every call made with an api key or an OAuth client (your own calls included), as logged by the service that answered it, merged across id, linkedin and orchestration. One row per request: the client (key or OAuth client, with its name), the route and entity, the HTTP status and its family, the typed error it failed with (error_code, error_reason, error_cause), the account it named, the duration, the trace id. Use for "what did our agents do", "show the failing requests since noon" (filter status_family in [4xx,5xx]), "why are these all 429" (filter error_cause: a paused account is not a spent daily limit), "what did the n8n client call" (filter client_sid), or one MCP turn (filter trace_id). page_size 0 counts only; the cursor is a keyset merged across services. counts.sources says which services answered; a service marked error contributed nothing. Not LinkedIn activity (that is the account activity log) and not a quota: the log counts, it never limits.',
+      'List the team\'s external API requests newest first: every call made with an api key or an OAuth client (your own calls included), as logged by the service that answered it, merged across id, linkedin and orchestration. One row per request: the client (key or OAuth client, with its name), the route and entity, the HTTP status and its family, the typed error it failed with (error_code, error_reason, error_cause), the account it named, the duration, the trace id. Use for "what did our agents do", "show the failing requests since noon" (filter status_family in [4xx,5xx]), "why are these all 429" (filter error_cause: a gap of seconds is not a spent day), "what did the n8n client call" (filter client_sid), or one MCP turn (filter trace_id). page_size 0 counts only; the cursor is a keyset merged across services. counts.sources says which services answered; a service marked error contributed nothing. Not LinkedIn activity (that is the account activity log) and not a quota: the log counts, it never limits.',
     toolClass: 'typical',
     route: { service: 'id', method: 'POST', pathTemplate: '/api/api-requests/search' },
     operation: 'search',

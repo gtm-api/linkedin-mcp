@@ -147,7 +147,7 @@ const LinkedinAccountSmartLimitFilter = z.object({
   last_reset_at: str(['gte', 'lte', 'gt', 'lt']),
   status: str(['eq', 'ne', 'in', 'nin']).describe('Primary state filter: active | held | linkedin_blocked (held = daily budget spent OR a live hold, the same thing).'),
   hold_till: str(['gte', 'lte', 'gt', 'lt', 'is_null']).describe('Platform-side pause clock.'),
-  linkedin_quota_hit_till: str(['gte', 'lte', 'gt', 'lt', 'is_null']).describe('LinkedIn-block clock.'),
+  linkedin_quota_hit_till: str(['gte', 'lte', 'gt', 'lt', 'is_null']).describe('LinkedIn\'s own lock on the bucket. { gt: "<now>" }: the buckets LinkedIn has locked now.'),
   created_at: str(['gte', 'lte', 'gt', 'lt']),
   updated_at: str(['gte', 'lte', 'gt', 'lt']),
 }).partial();
@@ -184,8 +184,8 @@ export const linkedinAccountSmartLimitsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_account_smart_limits',
     description:
-      'List per-limit_type policy rows (15 public buckets per account: send_connection_requests, send_messages, send_inmails, scraping, enrichment, …) with filters, sorting, cursor pages and counts. Whether the warmup governs a row is the ACCOUNT\'s smart_limits_enabled, not a row field. ' +
-      'Use for: "which limits are held / blocked by LinkedIn" (status filter; held = the daily budget is spent), "can account X still send InMails today" (linkedin_account_sid + limit_type: status, daily_limit − done_today_count). ' +
+      'List per-limit_type policy rows (15 public buckets per account: send_connection_requests, send_messages, send_inmails, scraping, enrichment, …). Whether the warmup governs a row is the ACCOUNT\'s smart_limits_enabled, not a row field. ' +
+      'Use for: "which limits are held" (status; held = the daily budget is spent), "what has LinkedIn locked now, until when" (linkedin_quota_hit_till: { gt: "<now>" }), "can account X still send InMails today" (linkedin_account_sid + limit_type: status, daily_limit − done_today_count). ' +
       'Rows carry recommended_daily_limit / recommended_delay_in_seconds (the platform\'s numbers for THIS account) and risk_level (none | elevated | ban_likely) of the values set. ' +
       'During an account\'s initial sync its rows are provisional (set when it ends) and self_account_sync is the platform\'s raised read budget: held = the sync goes on by itself at hold_till, never lower it. ' +
       'One row: filter by linkedin_account_sid and limit_type together. No q. include[]: linkedin_account, linkedin_account_quota_hits.',

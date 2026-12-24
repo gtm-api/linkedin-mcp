@@ -112,7 +112,7 @@ const sendOnce = (place: string) =>
 // opens a thread of its own, a Recruiter InMail is metered per candidate, the start-*
 // verbs open a thread nobody has written in, and a mass action answers nobody.
 const replyToInbound = (namedBy: string, refresh: string) => z.boolean().nullable().optional()
-  .describe(`Set true when this message answers a person who wrote in this conversation. The reply then spends no unit of the day's limit and goes out even when the day is spent. Honoured when all of this holds: the call names the conversation (${namedBy}), not the person; somebody other than this account wrote there to this account in the last 30 days; the workspace is not on the free plan, whose messages and InMails a day are part of the plan (a plan that cannot be read counts as that); and the account sent fewer than 100 such replies today. Otherwise it is ignored, never an error: the message counts and can be refused as any other. result.limit_exempt says which it was. The check reads the stored conversation, so when their message is not stored yet, refresh the thread first (${refresh}). Leave the flag out on a first message or a follow-up nobody answered. LinkedIn's own lock, the account's state and the seconds between two sends hold a reply like any message.`);
+  .describe(`Set true when this message answers a person who wrote in this conversation. The reply then spends no unit of the day's limit and goes out even when the day is spent. Honoured when all of this holds: the call names the conversation (${namedBy}), not the person; somebody other than this account wrote there to this account in the last 30 days; the workspace is not on the free plan, whose messages and InMails a day are part of the plan (a plan that cannot be read counts as that); and the account sent fewer than 100 such replies today. Otherwise it is ignored, never an error: the message counts and can be refused as any other. result.limit_exempt says which it was. A refusal has no result: a 429 whose context.cause is held or daily_saturation says the flag was not honoured, because a reply it frees never gets those two. The check reads the stored conversation, so their message may not be stored yet: refresh the thread (${refresh}) and send the same request once more. Leave the flag out on a first message or a follow-up nobody answered. LinkedIn's own lock, the account's state and the seconds between two sends hold a reply like any message.`);
 
 // The `result` of those three sends (LinkedinMessageController::sent). limit_exempt is
 // there only when the call said reply_to_inbound: true.
@@ -458,9 +458,9 @@ export const linkedinMessagesTools: ToolDefinition[] = [
     ...base,
     name: 'send_linkedin_message',
     description:
-      'Send a LinkedIn DM. Reply to a member or company thread via linkedin_conversation_sid, or open a new thread to a 1st-degree connection via ln_id / sn_id or by public_identifier (slug or linkedin.com/in/ URL). Answering a person who wrote in the thread in the last 30 days: name the thread and set reply_to_inbound true, the reply then spends no daily limit (result.limit_exempt). Quote a message of the thread via reply_to_linkedin_message_sid. Guards: send_messages daily cap, 8000-char body cap, block guard (422 target_blocked), connection guard, attachment reachability, basic-messenger surface. A row only on success. '
+      'Send a LinkedIn DM. Reply to a member or company thread via linkedin_conversation_sid, or open one to a 1st-degree connection via ln_id / sn_id or public_identifier (slug or /in/ URL). Answering a person who wrote in the thread in the last 30 days: name the thread, set reply_to_inbound true, and the reply spends no daily limit (result.limit_exempt); elsewhere the flag is ignored and the message counts. With the flag, a 429 held or daily_saturation means ignored: refresh the thread (get_my_latest_linkedin_messages), send once more. Quote via reply_to_linkedin_message_sid. Guards: daily cap, 8000 chars, block guard (422 target_blocked), connection, attachments. A row only on success. '
       + sendOnce('place (the thread, else the person)')
-      + ' When NOT: InMail to a non-connection → send_linkedin_inmail; voice note → send_linkedin_voice_message; Sales Navigator thread → send_linkedin_sales_nav_message. Bulk: loop client-side within the daily cap.',
+      + ' When NOT: InMail to a non-connection → send_linkedin_inmail; voice → send_linkedin_voice_message; Sales Navigator → send_linkedin_sales_nav_message.',
     toolClass: 'complex',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/send' },
     operation: 'action',
@@ -497,7 +497,7 @@ export const linkedinMessagesTools: ToolDefinition[] = [
     description:
       'Send one voice note on the basic LinkedIn messenger (outward action). audio arrives as a https:// url or base64 (any common format) and is normalized server-side to AAC/m4a, hard-capped at 60 s. Same guard chain as send_linkedin_message plus audio validation. Fire-on-success: a row is inserted only on terminal success; no text body. '
       + sendOnce('place (the thread, else the person)')
-      + ' A keyed repeat is answered before its audio is read. reply_to_inbound true, as on send_linkedin_message: answering a person who wrote in the named thread in the last 30 days spends no daily limit. When NOT: text DM → send_linkedin_message; SN threads → send_linkedin_sales_nav_message; audio longer than 60 s is rejected, so trim client-side first.',
+      + ' A keyed repeat is answered before its audio is read. Answering a person who wrote in the named thread in the last 30 days: reply_to_inbound true spends no daily limit; elsewhere it is ignored and the message counts. With it, a 429 held or daily_saturation means ignored: refresh the thread (get_my_latest_linkedin_messages), send once more. When NOT: text DM → send_linkedin_message; SN threads → send_linkedin_sales_nav_message; audio longer than 60 s is rejected, so trim client-side first.',
     toolClass: 'complex',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/send-voice' },
     operation: 'action',
@@ -562,9 +562,9 @@ export const linkedinMessagesTools: ToolDefinition[] = [
     ...base,
     name: 'send_linkedin_sales_nav_message',
     description:
-      'Send one Sales Navigator message: continue an SN thread via linkedin_conversation_sid (messenger_type=sales_navigator), or open a new one via ln_id / sn_id. Answering a person who wrote in the named thread in the last 30 days: reply_to_inbound true spends no daily limit (result.limit_exempt). Guards: send_inmails daily cap, SN seat and surface; a NEW thread outside the network is an InMail: 422 no_inmail_credits at 0 credits, any other refusal 409 linkedin_refused. A row only on success. '
+      'Send one Sales Navigator message: continue an SN thread (linkedin_conversation_sid) or open one (ln_id / sn_id). Answering a person who wrote in the named thread in the last 30 days: reply_to_inbound true spends no daily limit (result.limit_exempt); elsewhere it is ignored and the message counts. With it, a 429 held or daily_saturation means ignored: refresh the thread (get_my_latest_linkedin_messages_sales_nav), send once more. Guards: daily cap, SN seat, surface; a NEW thread outside the network is an InMail: 422 no_inmail_credits at 0 credits, other refusals 409 linkedin_refused. '
       + sendOnce('place')
-      + ' A stale SN session is re-armed once and the send retried; a second refusal is 409 sales_session_stale (run check_linkedin_account_premium_subscription with checks ["sales_nav"], retry), a seat found gone 422 sales_nav_required. When NOT: basic threads → send_linkedin_message; a cold InMail → send_linkedin_inmail; no SN seat is 422, check linkedin-accounts.has_sn.',
+      + ' A stale SN session is re-armed and retried once, then 409 sales_session_stale (check_linkedin_account_premium_subscription with checks ["sales_nav"], retry). No SN seat: 422 sales_nav_required. When NOT: basic thread → send_linkedin_message; cold InMail → send_linkedin_inmail.',
     toolClass: 'complex',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-messages/send-sales-nav' },
     operation: 'action',

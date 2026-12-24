@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolDefinition } from '@gtm/mcp-runtime/types';
-import { fieldsOf } from '@gtm/mcp-runtime';
+import { buildRegistry, fieldsOf, resolveMounts } from '@gtm/mcp-runtime';
+import { registerFacadeTools } from '@gtm/mcp-runtime/facade';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
+import { idPackages } from '@gtm/mcp-id';
+import { emailPackages } from '@gtm/mcp-email';
+import { orchestrationPackages } from '@gtm/mcp-orchestration';
+import { supportPackages } from '@gtm/mcp-support';
+import { MOUNTS } from '@gtm/mcp-worker/src/mounts.config';
 
 // What a send answers about itself is in the reference, field by field.
 //
@@ -42,5 +48,100 @@ describe('the answer of a send is in the reference, field by field', () => {
     const declared = fieldsOf(schema) ?? {};
     const silent = Object.keys(result).filter((key) => !declared[key]?.description);
     expect(silent, `${tool} answers these fields and its output schema does not say what they mean`).toEqual([]);
+  });
+});
+
+const REPLY_SENDS = ['send_linkedin_message', 'send_linkedin_voice_message', 'send_linkedin_sales_nav_message'];
+
+it.each(REPLY_SENDS)('%s: limit_exempt says which way round it is', (tool) => {
+  const definition = tools.find((candidate) => candidate.name === tool);
+  const meaning = fieldsOf(fieldsOf(definition?.outputSchema)?.result)?.limit_exempt?.description;
+  expect(meaning).toMatch(/true: [^.]*spent no/);
+  expect(meaning).toMatch(/false: [^.]*counted/);
+});
+
+// What an agent reads before it calls.
+//
+// On the unified endpoint, the address most agents mount, a tool is its description plus the
+// names and types of its arguments: the text of a field never gets there, nor does the output
+// schema. So what a send costs an agent that does not know it has to stand in the description.
+// The words are asked of the facade itself, over the mounts the worker serves.
+
+type Facade = Parameters<typeof registerFacadeTools>;
+type Listing = { pacing?: string; tools: Array<{ name: string; description: string; params: string[] }> };
+
+const registry = buildRegistry([...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...supportPackages]);
+const facade = registerFacadeTools(
+  { registerTool: () => undefined } as unknown as Facade[0],
+  resolveMounts(registry, MOUNTS).filter((mount) => mount.config.facade !== 'toolsets'),
+  registry,
+  {} as Facade[3],
+  () => Promise.reject(new Error('a listing dispatches nothing')),
+);
+const listingOf = async (toolset: string) => (await facade.get('get_toolset_tools')!({ toolset, verbose: true })).structuredContent as Listing;
+
+const READ_BEFORE_THE_CALL: Array<{ toolset: string; tool: string; argument?: string; says: Array<[string, RegExp]> }> = [
+  ...REPLY_SENDS.map((tool) => ({
+    toolset: 'linkedin.messaging',
+    tool,
+    argument: 'reply_to_inbound',
+    says: [
+      ['when the flag is for', /a person who wrote in the (named )?thread in the last 30 days/],
+      ['what an ignored flag does', /ignored and the message counts/],
+      ['how a refusal shows an ignored flag', /429 (with cause )?held or daily_saturation/],
+    ] satisfies Array<[string, RegExp]>,
+  })),
+  {
+    toolset: 'linkedin.network',
+    tool: 'send_linkedin_connection_request',
+    argument: 'allow_no_note_fallback',
+    says: [
+      ['the refusal without the fallback', /422 note_allowance_spent/],
+      ['what the fallback does', /allow_no_note_fallback true a note that cannot go is left out and the invitation goes/],
+    ],
+  },
+  {
+    toolset: 'orchestration.mass-actions',
+    tool: 'preview_mass_action',
+    says: [
+      ['the fallback of a run', /allow_no_note_fallback true/],
+      ['what a run without it does', /without the flag that item fails/],
+    ],
+  },
+  {
+    toolset: 'linkedin.account-monitor',
+    tool: 'search_linkedin_account_quota_hits',
+    says: [['where a lock that stands now is asked for', /NOT for "is this account locked now"[^.]*search_linkedin_account_smart_limits/]],
+  },
+  {
+    toolset: 'linkedin.accounts',
+    tool: 'search_linkedin_account_smart_limits',
+    says: [['how to ask what LinkedIn has locked now', /locked now, until when" \(linkedin_quota_hit_till: \{ gt: "<now>" \}\)/]],
+  },
+];
+
+describe('what an agent reads before it calls', () => {
+  it.each(READ_BEFORE_THE_CALL.flatMap(({ says, ...where }) => says.map(([what, words]) => ({ ...where, what, words }))))(
+    '$tool: $what',
+    async ({ toolset, tool, argument, words }) => {
+      const listed = (await listingOf(toolset)).tools.find((candidate) => candidate.name === tool);
+      expect(listed?.description).toMatch(words);
+      if (argument) expect(listed?.params).toContain(argument);
+    },
+  );
+
+  it.each([
+    ['linkedin.messaging', 'reply_to_inbound'],
+    ['linkedin.network', 'allow_no_note_fallback'],
+    ['orchestration.mass-actions', 'allow_no_note_fallback'],
+  ])('the line of %s in list_toolsets names %s', async (toolset, words) => {
+    const { toolsets } = (await facade.get('list_toolsets')!({})).structuredContent as { toolsets: Array<{ toolset: string; description: string }> };
+    expect(toolsets.find((candidate) => candidate.toolset === toolset)?.description).toContain(words);
+  });
+
+  it('the pacing note tells our wait from a refusal of LinkedIn, and does not hold a freed reply', async () => {
+    const { pacing } = await listingOf('linkedin.messaging');
+    expect(pacing).toMatch(/linkedin_strike[^.]*again/);
+    expect(pacing).toMatch(/remaining_today 0[^.]*reply_to_inbound/);
   });
 });

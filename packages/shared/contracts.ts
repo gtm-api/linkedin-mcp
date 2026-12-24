@@ -221,13 +221,13 @@ export const PendingRef = z.object({
 // reaction) names the LAST bucket it spent and the latest of the clocks involved.
 export const McpPacing = z.object({
   linkedin_account_sid: z.string()
-    .describe('The account whose bucket the call spent.'),
+    .describe('The account the call ran on.'),
   limit_type: z.string()
-    .describe('The smart-limit bucket the call spent, e.g. send_messages.'),
+    .describe('The smart-limit bucket of the call, e.g. send_messages.'),
   next_call_after: z.string()
-    .describe('ISO 8601, the same form as retry_after: the moment this same call goes through again without waiting. The next pacing slot while the day has budget left, the daily reset when it has none, the end of a LinkedIn lock while one stands.'),
+    .describe('ISO 8601, the same form as retry_after: the moment this same call goes through again without waiting. The next pacing slot while the day has budget left, the daily reset when it has none, the end of a LinkedIn lock while one stands (LinkedIn can refuse again then). The daily reset does not hold a reply that reply_to_inbound frees, and after such a reply this is when the next one can go.'),
   remaining_today: z.number().int().nonnegative()
-    .describe('daily_limit minus done_today_count of that bucket, after this call.'),
+    .describe('daily_limit minus done_today_count of that bucket, after this call. At 0 nothing that counts goes out before the daily reset.'),
 });
 
 export const McpActionResponse = <

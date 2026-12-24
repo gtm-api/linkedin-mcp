@@ -78,7 +78,7 @@ const SendResult = z.object({
   idempotent_replay: z.boolean().optional()
     .describe('true: an earlier send of this invitation answers the call; nothing was sent now.'),
   content_differs: z.boolean().optional()
-    .describe('On a replay: this call carried another note than the invitation that went out.'),
+    .describe("On a replay: this call's note is not the one the first call was given. The two requests are compared, not what went out: when the note was dropped, a repeat with that note answers false here, and note_fallback_used true says the invitation carries none."),
 }).passthrough();
 
 // Item projection: every field of LinkedinConnectionRequestDomain (research §Domain).

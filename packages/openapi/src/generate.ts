@@ -213,7 +213,7 @@ const flagSentences = (tool: ToolDefinition): string[] => {
   }
   if (tool.pacedBucket) {
     flags.push(
-      `paced: a call spends the \`${tool.pacedBucket}\` smart-limit bucket of the account it runs on, and calls of one bucket are spaced per account. A short wait is slept by the server; a longer one answers 429 \`rate_limited\` with \`context.retry_after\`, and the same call succeeds from that moment. Parallel calls on one account queue behind each other`,
+      `paced: a call spends the \`${tool.pacedBucket}\` smart-limit bucket of the account it runs on, and calls of one bucket are spaced per account. A short wait is slept by the server; a longer one answers 429 \`rate_limited\` with \`context.retry_after\`, and the same call succeeds from that moment. LinkedIn's own refusal (\`context.reason\` \`linkedin_strike\`) can come again then, with a new time. Parallel calls on one account queue behind each other`,
     );
   }
   return flags;

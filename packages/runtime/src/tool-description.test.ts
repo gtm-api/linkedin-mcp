@@ -80,6 +80,12 @@ describe('PACING_CONTRACT', () => {
     expect(PACING_CONTRACT).toContain('pacing.next_call_after');
   });
 
+  it("tells our wait from LinkedIn's refusal, and does not hold a reply that spends no limit", () => {
+    expect(PACING_CONTRACT).toContain('succeeds unchanged from that moment');
+    expect(PACING_CONTRACT).toMatch(/linkedin_strike[^.]*again/);
+    expect(PACING_CONTRACT).toMatch(/remaining_today 0[^.]*reply_to_inbound/);
+  });
+
   it('stays thin enough to ride on the instructions of every paced mount', () => {
     expect(PACING_CONTRACT.length).toBeLessThan(700);
   });

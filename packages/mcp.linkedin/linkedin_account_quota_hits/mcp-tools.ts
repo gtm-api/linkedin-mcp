@@ -27,7 +27,7 @@ const LinkedinAccountQuotaHit = z.object({
   reason: z.enum(['connection_request', 'inmail', 'other'])
     .describe("What LinkedIn refused, and with it how long the bucket is locked (linkedin_quota_hit_till is the exact moment). connection_request: LinkedIn's limit on invitations locks the account's invitations until its next day and for at least 12 hours; any other 429 on an invitation, or on a page of the invitation lists a sync reads, locks them for an hour. inmail: a refused InMail or message, 3 hours. other (since 2026-08-14): a LinkedIn 429 on any other action bucket (comment, react, follow, posting and the rest), 24 hours; which bucket it was is in limit_type. An invitation refused for its note alone writes no row and locks nothing."),
   limit_type: z.string().nullable()
-    .describe("The smart-limit bucket this refusal locked (comment_posts, react_posts, send_connection_requests, …). The disambiguator under reason 'other'. Null on rows written before 2026-08-14, and on a hit that turned out to be for an invitation's note alone: such a hit counts for no limit, not in the warmup score, not for the learned ceiling and not in the market benchmark."),
+    .describe("The smart-limit bucket this refusal locked (comment_posts, react_posts, send_connection_requests, …). The disambiguator under reason 'other'. Null only on a hit taken out of the count because it was for an invitation's note alone: such a hit counts for no limit, not in the warmup score, not for the learned ceiling and not in the market benchmark."),
 
   // Activity counters frozen at quota-hit moment
   daily_count: z.number()
@@ -36,7 +36,7 @@ const LinkedinAccountQuotaHit = z.object({
   thirty_days_count: z.number().describe('The same over the 30 days before the refusal.'),
 
   // Lock expiry: mirrored into linkedin-account-smart-limits in the same tx
-  linkedin_quota_hit_till: z.string().describe("When the lock runs out (ISO 8601, UTC): the bucket sends nothing before it and answers 429 linkedin_strike with this time as retry_after. LinkedIn's limit can stand longer than the lock: then the next try is refused again and locks again."),
+  linkedin_quota_hit_till: z.string().describe("When the lock this refusal set runs out (ISO 8601, UTC). Not the lock that stands now: a repeat refusal within 12 hours moves the lock and writes no row, and a captcha locks without a row at all. The standing lock is linkedin_quota_hit_till on search_linkedin_account_smart_limits. LinkedIn's limit can stand longer than the lock: then the next try is refused again and locks again."),
 
   // Snapshot pointer: latest warmup snapshot at quota-hit time
   linkedin_account_snapshot_sid: z.string().nullable(),
@@ -71,7 +71,7 @@ const LinkedinAccountQuotaHitFilter = z.object({
   seven_days_count: num(['eq', 'gte', 'lte', 'gt', 'lt']),
   thirty_days_count: num(['eq', 'gte', 'lte', 'gt', 'lt']),
   linkedin_quota_hit_till: dt(['gte', 'lte', 'gt', 'lt'])
-    .describe('"currently in effect" ⇒ { gt: "<now>" }.'),
+    .describe('The lock each hit set. Whether a bucket is locked now is asked of search_linkedin_account_smart_limits, by its own linkedin_quota_hit_till.'),
   created_at: dt(['gte', 'lte', 'gt', 'lt']),
 }).partial();
 
@@ -92,8 +92,8 @@ export const linkedinAccountQuotaHitsTools: ToolDefinition[] = [
     name: 'search_linkedin_account_quota_hits',
     description:
       'List LinkedIn-side block events (weekly connection-request cap, InMail rate-limit, a 429 on any action bucket, …) for the team: append-only, one row per (account, reason, bucket) per 12h dedup window. ' +
-      'Use for: "is this account currently locked" (linkedin_quota_hit_till: { gt: "<now>" }), block-frequency trend, and "at what action volumes do blocks happen" (read the daily_count distribution, with limit_type is_null false). include[] linkedin_account / linkedin_account_snapshot correlate the block with account state at hit time. ' +
-      'NOT for setting/clearing a lock (that lives on linkedin-account-smart-limits.linkedin_quota_hit_till) or per-target blocks (linkedin-account-block-log). No q. Sort: created_at (default desc) | linkedin_quota_hit_till.',
+      'Use for: block-frequency trend, and "at what action volumes do blocks happen" (read the daily_count distribution, with limit_type is_null false). include[] linkedin_account / linkedin_account_snapshot correlate the block with account state at hit time. ' +
+      'NOT for "is this account locked now": a repeat refusal inside the window moves the lock and writes no row, so ask search_linkedin_account_smart_limits with linkedin_quota_hit_till: { gt: "<now>" }. NOT for per-target blocks (linkedin-account-block-log). No q. Sort: created_at (default desc) | linkedin_quota_hit_till.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-account-quota-hits/search' },
     operation: 'search',
