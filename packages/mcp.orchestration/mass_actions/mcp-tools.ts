@@ -301,6 +301,22 @@ const WRITE_IDEM = { readOnlyHint: false, destructiveHint: false, idempotentHint
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
 const DANGER_IDEM = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };
 
+// The example of the reference: the run of the docs' guide (guides/run-a-mass-action.mdx), which
+// gtm.service.orchestration's own suite validates.
+const BULK_INVITATIONS = {
+  title: 'July outreach, batch 3',
+  target_entity: 'linkedin-connection-requests',
+  scope: { kind: 'targets', targets: [{ ln_id: 'ACoAAAdbzRUBAAAAAAAAAAAAAAAAAAAAAAAAAAA' }] },
+  plan: {
+    steps: [{
+      tool: 'linkedin-connection-requests.send-linkedin-connection-request',
+      args: { linkedin_account_sid: 'ln_ac_Hx7kQ3mN2pL4', note: 'Hi, enjoyed your post on pipeline reviews.', allow_no_note_fallback: true },
+    }],
+  },
+  schedule: { interval_seconds_min: 120, interval_seconds_max: 600 },
+  canary_mode: 'first_item',
+};
+
 const base = {
   service: 'orchestration',
   entity: 'mass_actions',
@@ -349,6 +365,7 @@ export const massActionsTools: ToolDefinition[] = [
       ].join('\n'),
     toolClass: 'complex',
     route: { service: 'orchestration', method: 'POST', pathTemplate: '/api/mass-actions/preview' },
+    requestExample: BULK_INVITATIONS,
     operation: 'action',
     envelope: 'action',
     availability: 'ga',
@@ -387,6 +404,7 @@ export const massActionsTools: ToolDefinition[] = [
       ].join('\n'),
     toolClass: 'complex',
     route: { service: 'orchestration', method: 'POST', pathTemplate: '/api/mass-actions' },
+    requestExample: { ...BULK_INVITATIONS, commit_token: 'THE_COMMIT_TOKEN_THE_PREVIEW_ANSWERED' },
     operation: 'create',
     envelope: 'create',
     availability: 'ga',

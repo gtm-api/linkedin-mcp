@@ -52,6 +52,22 @@ describe('mapErrorEnvelope', () => {
     expect(r.content[0].text).toMatch(/do not retry/i);
   });
 
+  // The refusal of an invitation whose note LinkedIn does not take, as gtm.service.linkedin answers it. An
+  // agent has to read from it that the person can still be invited, and how: both ways are in the
+  // suggestion, and the date in the sentence itself.
+  it('tells an agent that an invitation refused for its note can go without one', () => {
+    const message = "LinkedIn takes no more invitations with a note from this account until 2027-01-01T00:00:00+00:00: the month's allowance of them is used up. This one was not sent. To reach the person before then, send the invitation without the note.";
+    const suggestion = 'Send the invitation without the note, or pass allow_no_note_fallback: true to have it go without one whenever the note cannot go.';
+    const env = { success: false as const, error: {
+      code: 'validation_failed', message, recoverable: true, suggestion,
+      field_errors: { note: [{ rule: 'note_allowance_spent', message }] },
+      context: { note_available_at: '2027-01-01T00:00:00+00:00', linkedin_code: 'CUSTOM_INVITE_LIMIT_REACHED', send_outcome: 'not_sent' },
+    } };
+    const result = mapErrorEnvelope(422, env, { tool: { ...tool, name: 'send_linkedin_connection_request' } } as DispatchContext);
+    expect(result.content[0].text).toBe(`Validation failed for send_linkedin_connection_request:\n  • note: ${message} [note_allowance_spent]\n${suggestion}`);
+    expect(result.structuredContent).toEqual(env);
+  });
+
   it('renders validation_failed with field bullets', () => {
     const r = mapErrorEnvelope(422, { success: false, error: { code: 'validation_failed', message: 'bad', recoverable: true, field_errors: { sid: [{ rule: 'size', message: 'must be 18 chars' }] } } }, ctx);
     expect(r.content[0].text).toMatch(/sid: must be 18 chars/);

@@ -136,6 +136,13 @@ export interface ToolDefinition {
    * secret on every call is `surface: 'api'` as a whole.
    */
   restOnlyInputs?: string[];
+  /**
+   * A request of this route that can be sent as it stands, shown as the example of the public
+   * reference (2026-12-24). Without one a docs renderer invents it from the schema, every field at
+   * once and true for every boolean, which for a route that takes one of several identifiers is a
+   * request the backend refuses. tests/request-examples.test.ts parses each with the tool's schema.
+   */
+  requestExample?: Record<string, unknown>;
   /** ACTION verbs only: this verb's OWN surface takes a filter/targets[] set, which
    *  the owning service drains. Mirrors #[ApiMethod(..., massAction:)] (§R4). */
   massAction?: boolean;

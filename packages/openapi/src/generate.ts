@@ -452,7 +452,12 @@ function buildDocument(
       schemas[`${name}Request`] = bodySchema;
       requestBody = {
         required: bodyRequired.length > 0,
-        content: { 'application/json': { schema: { $ref: `#/components/schemas/${name}Request` } } },
+        content: {
+          'application/json': {
+            schema: { $ref: `#/components/schemas/${name}Request` },
+            ...(tool.requestExample ? { example: tool.requestExample } : {}),
+          },
+        },
       };
     }
 

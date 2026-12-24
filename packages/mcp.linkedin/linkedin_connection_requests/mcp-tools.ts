@@ -214,6 +214,13 @@ export const linkedinConnectionRequestsTools: ToolDefinition[] = [
     dangerous: true,
     pacedBucket: 'send_connection_requests',
     sentCheck: { tool: 'check_linkedin_connection_request_sent' },
+    requestExample: {
+      linkedin_account_sid: 'ln_ac_Hx7kQ3mN2pL4',
+      public_identifier: 'alex-example',
+      note: 'Hi Alex, enjoyed your post on pipeline reviews.',
+      allow_no_note_fallback: true,
+      client_reference: 'invite-48213',
+    },
     massAction: false,
     stepEligible: true,
     scheduleRequired: false,
@@ -226,7 +233,7 @@ export const linkedinConnectionRequestsTools: ToolDefinition[] = [
       note: z.string().max(300).nullable().optional()
         .describe('Invitation note; server caps at 200 chars when the sender is not premium. LinkedIn also takes a limited number of invitations with a note a month from one account (a few without Premium). A note that cannot go is 422, and nothing is sent, unless allow_no_note_fallback is set. Sent verbatim: the platform renders no merge fields, a {{first_name}} goes out as those braces.'),
       allow_no_note_fallback: z.boolean().optional()
-        .describe("Default false. true: an invitation whose note cannot go is sent without the note, in the same call, instead of being refused; for outreach where reaching the person matters more than the note. It covers both reasons a note cannot go: longer than the sender's cap (200 free / 300 premium), and LinkedIn's monthly allowance of invitations with a note used up. The answer says so in result.note_fallback_used and why in result.note_fallback_reason (note_too_long, note_allowance_spent), and the stored row carries note null. Without it the call is 422 on note and nothing is sent; for the allowance the rule is note_allowance_spent and context.note_available_at says when LinkedIn takes notes again (the next calendar month, UTC). That is no 429: the same invitation without the note can go at once."),
+        .describe("Default false. Pass true with a note unless an invitation without it should not go. true: an invitation whose note cannot go is sent without the note, in the same call, instead of being refused. It covers both reasons a note cannot go: over 200 characters from an account without Premium (over 300 is refused in any case), and LinkedIn's monthly allowance of invitations with a note used up. The answer says so in result.note_fallback_used and why in result.note_fallback_reason (note_too_long, note_allowance_spent), and the stored row carries note null. Left out, the call is 422 on note and nothing is sent. Once the month's notes are used up the rule is note_allowance_spent, context.note_available_at says when LinkedIn takes notes again (the next calendar month, UTC), and the suggestion says how to go on: without the note, or with this flag. That is no 429: the same invitation without the note can go at once."),
       client_reference: INVITATION_KEY,
       confirmed_not_sent: CONFIRMED_NOT_SENT,
       confirmed_sent: CONFIRMED_SENT,

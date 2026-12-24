@@ -109,6 +109,11 @@ const READ_BEFORE_THE_CALL: Array<{ toolset: string; tool: string; argument?: st
     ],
   },
   {
+    toolset: 'orchestration.mass-actions',
+    tool: 'retry_mass_action_items',
+    says: [['that a retry does not help a refused note', /refused for its note fails again until the month turns/]],
+  },
+  {
     toolset: 'linkedin.account-monitor',
     tool: 'search_linkedin_account_quota_hits',
     says: [['where a lock that stands now is asked for', /NOT for "is this account locked now"[^.]*search_linkedin_account_smart_limits/]],
