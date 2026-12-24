@@ -169,11 +169,11 @@ two. Their message may not be stored yet: refresh the conversation and send once
 flag out of a first message and of a follow-up nobody answered.
 
 **A note on a connection request is optional, and LinkedIn takes a limited number of them a
-month.** Past that the call is refused with `note_allowance_spent` and the date notes open again.
-The refusal is about the note: the same request without it can go at once. When reaching the
-person matters more than the note, pass `allow_no_note_fallback: true` from the start. The request
-then goes without a note that cannot go, and `result.note_fallback_used` says so. Read it before
-you write a follow-up that mentions the note.
+month.** Pass `allow_no_note_fallback: true` with every note. A request whose note cannot go is
+then sent without it, and `result.note_fallback_used` says so. Read it before you write a follow-up
+that mentions the note. Leave the flag out only when a request without the note should not go: once
+the month's notes are used up the call is refused with `note_allowance_spent`, nothing is sent, and
+the answer says when notes open again and that the same request can go without one.
 
 ## Errors
 

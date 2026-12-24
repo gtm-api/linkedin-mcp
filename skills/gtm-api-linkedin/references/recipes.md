@@ -43,9 +43,11 @@ allowance first.
 4. Send connection requests one at a time through the preview gate.
 
 A connection request takes an optional note. With or without one it is the same action and the same
-budget, but LinkedIn takes a limited number of notes a month from one account. Ask the user what
-matters more, the note or reaching the person. For the second, set `allow_no_note_fallback`: the
-request goes without a note that cannot go, and the answer says whether the note went.
+budget, but LinkedIn takes a limited number of notes a month from one account. Pass
+`allow_no_note_fallback: true` with every note: a request whose note cannot go is sent without it,
+and the answer says so. Leave the flag out only when the user would rather not reach the person than
+reach them without the note. The request is then refused with the reason, and the answer says how to
+go on.
 
 ## Read and answer the inbox
 
