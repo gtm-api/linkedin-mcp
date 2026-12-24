@@ -42,8 +42,10 @@ allowance first.
 3. Present the shortlist to the user before any outward action.
 4. Send connection requests one at a time through the preview gate.
 
-A connection request with a note and a request without one are usually different actions with
-different budgets. Read both in the verbose listing before choosing.
+A connection request takes an optional note. With or without one it is the same action and the same
+budget, but LinkedIn takes a limited number of notes a month from one account. Ask the user what
+matters more, the note or reaching the person. For the second, set `allow_no_note_fallback`: the
+request goes without a note that cannot go, and the answer says whether the note went.
 
 ## Read and answer the inbox
 
@@ -51,15 +53,21 @@ different budgets. Read both in the verbose listing before choosing.
 2. Fetch the thread before replying. Replying from a preview line is how an agent answers a
    question nobody asked.
 3. Draft, show the draft, then commit.
+4. Send the reply into the conversation, not to the person, and set `reply_to_inbound` when they
+   wrote there in the last 30 days. The reply then spends none of the day's budget, so a full day
+   does not hold back an answer. `result.limit_exempt` says whether the flag was honoured.
 
-Inbox reads are inbound and cheap. Replies are outward and gated like everything else.
+Inbox reads are inbound and cheap. Replies are outward and go through the preview like everything
+else.
 
 ## Report what an account can do today
 
 Useful on its own, and worth running before any bulk plan.
 
 1. Read the account's smart limits and health snapshot from the account health toolset.
-2. Report per-action budgets, what is already spent, and when the window refreshes.
+2. Report per-action budgets, what is already spent, and when the window refreshes. Replies that
+   spent no budget are not in the counters: the health snapshot lists them apart, as
+   `exempt_replies`.
 3. If the account is new, say so. A young account is throttled on purpose and the allowance grows
    as it ages.
 

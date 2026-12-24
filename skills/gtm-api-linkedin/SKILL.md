@@ -152,6 +152,27 @@ When the check rejects an action, that is the system working.
 
 An agent that retries into a limit is the failure mode the whole safety layer exists to prevent.
 
+**LinkedIn has a limit of its own on connection requests.** Its refusal carries `linkedin_strike`
+and holds the account's connection requests until the time in `retry_after`: the account's next
+day, and at least 12 hours. Nothing you pass lifts it. It can stand for longer than a day, and then
+the next attempt gets the same answer with a new time.
+
+**A reply does not have to spend the budget.** When a message answers a person who wrote in that
+conversation in the last 30 days, name the conversation and pass `reply_to_inbound: true`. The
+reply leaves the day's budget alone and goes out even when that budget is spent. The server checks
+the flag against the stored conversation. Where it does not hold (nobody wrote there, the message
+is addressed to a person instead of a conversation, the free plan, more than 100 such replies a
+day) the flag is ignored and the message counts as usual, so nothing breaks, and
+`result.limit_exempt` in the answer says which it was. Leave the flag out of a first message and of
+a follow-up nobody answered.
+
+**A note on a connection request is optional, and LinkedIn takes a limited number of them a
+month.** Past that the call is refused with `note_allowance_spent` and the date notes open again.
+The refusal is about the note: the same request without it can go at once. When reaching the
+person matters more than the note, pass `allow_no_note_fallback: true` from the start. The request
+then goes without a note that cannot go, and `result.note_fallback_used` says so. Read it before
+you write a follow-up that mentions the note.
+
 ## Errors
 
 Failures come back as a typed envelope with a machine-readable code, not prose to parse. Branch on
