@@ -64,6 +64,23 @@ const CheckSentResult = z.object({
     .describe("ISO 8601: the moment an invitation in doubt can no longer land; a person's confirmed_not_sent is taken from then on."),
 }).passthrough();
 
+// The send's `result` (LinkedinConnectionRequestController::sendLinkedinConnectionRequest).
+// note_fallback_reason is a described string for the reason CheckSentResult gives: its two
+// values are the service's own enum, which the contract dump does not carry.
+const SendResult = z.object({
+  sent_at: z.string().nullable().describe('ISO 8601: when the invitation went out.'),
+  note_fallback_used: z.boolean()
+    .describe('true: a note was given and the invitation went out without it (allow_no_note_fallback). Do not refer to the note in a follow-up, the person never saw it.'),
+  note_fallback_reason: z.string().nullable()
+    .describe("Why the note was dropped: note_too_long (over the sender's cap) or note_allowance_spent (LinkedIn takes no more invitations with a note from this account this month). Null when the note went, when there was none, and on a replay: the call that sent the invitation said why."),
+  target_resolved_via: z.string().nullable()
+    .describe('How the person was found when no URN was given: ledger, corpus or browser. Null when a URN was given.'),
+  idempotent_replay: z.boolean().optional()
+    .describe('true: an earlier send of this invitation answers the call; nothing was sent now.'),
+  content_differs: z.boolean().optional()
+    .describe('On a replay: this call carried another note than the invitation that went out.'),
+}).passthrough();
+
 // Item projection: every field of LinkedinConnectionRequestDomain (research §Domain).
 // Base scalar columns are always serialized (present keys; only nullable when the
 // Domain type is `| null`); .passthrough() keeps forward-compat keys valid.
@@ -188,7 +205,7 @@ export const linkedinConnectionRequestsTools: ToolDefinition[] = [
     ...base,
     name: 'send_linkedin_connection_request',
     description:
-      'Send one outbound LinkedIn connection request. Address the person by profile_id (ln_id or sn_id URN) or public_identifier (slug or /in/ URL). Checks: daily limit, note cap (200 free / 300 premium), 21-day resend cooldown. A row only when LinkedIn confirms. Sends once per client_reference and person: a repeat is answered, never sent twice; on a 409 read error.context.send_outcome, never resend under a new key. A request on record under another key or none: 422 resend_not_available, context.cause pending, accepted, cooldown (resend_available_at), sync_reset, or linkedin (LinkedIn alone holds the earlier one: sync, retry weeks later); an accepted one is probed on LinkedIn first (context.probe) and a removed connection is invited again. 422 target_blocked: they blocked the account (context.block_log_sid; never retry). 422 target_unavailable: nobody in the team can see their account (retry after context.retry_after). check_linkedin_connection_request_sent asks what an invitation came to without sending.',
+      'Send one LinkedIn connection request. Name the person by profile_id (URN) or public_identifier (slug or /in/ URL). Checks: daily limit, note cap (200 free / 300 premium), 21-day resend cooldown. LinkedIn also limits notes a month: past that 422 note_allowance_spent. With allow_no_note_fallback true a note that cannot go is left out and the invitation goes. LinkedIn\'s own limit on invitations is 429 linkedin_strike: none goes out before context.retry_after, the account\'s next day and at least 12 hours. Sends once per client_reference and person: a repeat is answered, never sent twice; on a 409 read error.context.send_outcome, never resend under a new key. A request on record: 422 resend_not_available, context.cause pending, accepted (checked on LinkedIn), cooldown (resend_available_at), sync_reset or linkedin (sync, retry weeks later). 422 target_blocked: they blocked the account, never retry. 422 target_unavailable: retry after context.retry_after. check_linkedin_connection_request_sent asks without sending.',
     toolClass: 'complex',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-connection-requests/send' },
     operation: 'action',
@@ -207,15 +224,15 @@ export const linkedinConnectionRequestsTools: ToolDefinition[] = [
       ln_member_id: z.string().max(64).optional().describe('The person by the member number, the digits or urn:li:member:<n>; a number nobody knows is 422 ln_member_id_unresolved.'),
       recruiter_id: z.string().max(128).optional().describe('The person by a Recruiter (talent) id (AEMAA…).'),
       note: z.string().max(300).nullable().optional()
-        .describe('Invitation note; server caps at 200 chars when the sender is not premium. Over the cap it is 422 unless allow_no_note_fallback is set. Sent verbatim: the platform renders no merge fields, a {{first_name}} goes out as those braces.'),
+        .describe('Invitation note; server caps at 200 chars when the sender is not premium. LinkedIn also takes a limited number of invitations with a note a month from one account (a few without Premium). A note that cannot go is 422, and nothing is sent, unless allow_no_note_fallback is set. Sent verbatim: the platform renders no merge fields, a {{first_name}} goes out as those braces.'),
       allow_no_note_fallback: z.boolean().optional()
-        .describe("Default false. When the note is longer than the sender's cap (200 free / 300 premium), send the invite WITHOUT it instead of refusing 422, for campaigns where reaching the person beats personalizing. The response says which happened in result.note_fallback_used, and the stored row carries note=null, so a follow-up does not assume a note the prospect never saw. Scope, stated plainly: this covers the length cap, which the server evaluates itself. LinkedIn's own monthly with-note quota is only visible at send time and arrives untyped, so a refusal there still fails the call rather than being retried blind (a retry after an ambiguous send can invite the person twice)."),
+        .describe("Default false. true: an invitation whose note cannot go is sent without the note, in the same call, instead of being refused; for outreach where reaching the person matters more than the note. It covers both reasons a note cannot go: longer than the sender's cap (200 free / 300 premium), and LinkedIn's monthly allowance of invitations with a note used up. The answer says so in result.note_fallback_used and why in result.note_fallback_reason (note_too_long, note_allowance_spent), and the stored row carries note null. Without it the call is 422 on note and nothing is sent; for the allowance the rule is note_allowance_spent and context.note_available_at says when LinkedIn takes notes again (the next calendar month, UTC). That is no 429: the same invitation without the note can go at once."),
       client_reference: INVITATION_KEY,
       confirmed_not_sent: CONFIRMED_NOT_SENT,
       confirmed_sent: CONFIRMED_SENT,
       ...usageMetaField,
     }),
-    outputSchema: McpActionResponse(LinkedinConnectionRequest),
+    outputSchema: McpActionResponse(LinkedinConnectionRequest, SendResult),
     annotations: { title: 'Send connection request', ...DANGER_ONCE },
   },
   // check-sent (2026-10-05, round 5; product KNOWLEDGE §4.9a): what an invitation

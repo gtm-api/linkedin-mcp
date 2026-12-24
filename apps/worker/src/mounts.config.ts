@@ -146,7 +146,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/linkedin/messaging',
     name: 'gtm-linkedin-messaging',
     instructions:
-      'GTM LinkedIn conversations & messages: sync the inbox, search history, send messages / voice / InMail / Sales Navigator. Sends are protected (preview → confirm).',
+      'GTM LinkedIn conversations & messages: sync the inbox, search history, send messages / voice / InMail / Sales Navigator. Sends are protected (preview → confirm). Answering a person who wrote in the conversation in the last 30 days: name the conversation and pass reply_to_inbound true, and the reply spends no daily limit.',
     selectors: [
       p('linkedin_conversations'),
       p('linkedin_messages'),
@@ -214,7 +214,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/linkedin/network',
     name: 'gtm-linkedin-network',
     instructions:
-      'GTM LinkedIn network graph: connections, connection requests, invitations, followers, group membership requests, and inviting connections to a LinkedIn event or to follow a company page. Outward actions (send request, withdraw, accept, ignore, remove, invite to event, invite to follow a page, request group membership) are protected (preview → confirm).',
+      'GTM LinkedIn network graph: connections, connection requests, invitations, followers, group membership requests, and inviting connections to a LinkedIn event or to follow a company page. Outward actions (send request, withdraw, accept, ignore, remove, invite to event, invite to follow a page, request group membership) are protected (preview → confirm). An invitation with a note: LinkedIn takes a limited number of notes a month, so pass allow_no_note_fallback true when reaching the person matters more than the note.',
     selectors: [
       p('linkedin_connections'),
       p('linkedin_connection_requests'),

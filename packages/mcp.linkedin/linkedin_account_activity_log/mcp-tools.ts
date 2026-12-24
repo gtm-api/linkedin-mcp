@@ -155,6 +155,7 @@ export const linkedinAccountActivityLogTools: ToolDefinition[] = [
     description:
       'Period-bound aggregates over a filtered activity-log set (avg plugin duration, avg pending age) plus the counts block and an optional group_by axis (action_type | status | linkedin_account_sid). ' +
       'Use for: "what was done today/this week grouped by action_type", at-a-glance fail rate (group_by status). ' +
+      'It counts everything the account did, replies that spent no limit included, so it can read higher than done_today_count of the limit. ' +
       'Guardrail (high-write table): period {from,to} is REQUIRED and filter must name the account (linkedin_account_sid, eq or in). Unbounded scans are rejected; window may not exceed 90 days. ' +
       'The filter here is NARROWER than search: linkedin_account_sid and status are the only axes the aggregation applies. Slice any other dimension with group_by, or use search.',
     toolClass: 'typical',

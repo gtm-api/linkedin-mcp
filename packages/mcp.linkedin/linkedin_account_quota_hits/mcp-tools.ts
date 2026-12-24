@@ -13,9 +13,10 @@ import {
   McpSearchResponse,
 } from '@gtm/mcp-shared';
 
-// Item projection: every field of LinkedinAccountQuotaHitDomain (immutable,
-// append-only: no deleted_at / created_by; updated_at is written with the row
-// and never moves). .passthrough() keeps
+// Item projection: every field of LinkedinAccountQuotaHitDomain (append-only: no
+// deleted_at / created_by). One write after the insert exists: a hit that was for
+// an invitation's note alone loses its limit_type, and updated_at says when
+// (gtm.service.linkedin 2b93e996, the discount-note-refusals command). .passthrough() keeps
 // forward-compat if the backend adds fields. Counts is the generic
 // { total_count, groups:{} } → left loose.
 const LinkedinAccountQuotaHit = z.object({
@@ -24,17 +25,18 @@ const LinkedinAccountQuotaHit = z.object({
   linkedin_account_sid: z.string(),
 
   reason: z.enum(['connection_request', 'inmail', 'other'])
-    .describe("LinkedinAccountQuotaHitReasonEnum. The two send-class refusals keep their typed reasons (connection_request locks 1h, inmail 3h). 'other' (2026-08-14) is a LinkedIn 429 on any other action bucket - comment, react, follow, posting and the rest - locking that bucket for 24h; which bucket it was is in limit_type."),
+    .describe("What LinkedIn refused, and with it how long the bucket is locked (linkedin_quota_hit_till is the exact moment). connection_request: LinkedIn's limit on invitations locks the account's invitations until its next day and for at least 12 hours; any other 429 on an invitation, or on a page of the invitation lists a sync reads, locks them for an hour. inmail: a refused InMail or message, 3 hours. other (since 2026-08-14): a LinkedIn 429 on any other action bucket (comment, react, follow, posting and the rest), 24 hours; which bucket it was is in limit_type. An invitation refused for its note alone writes no row and locks nothing."),
   limit_type: z.string().nullable()
-    .describe("The smart-limit bucket this refusal locked (comment_posts, react_posts, send_connection_requests, …). The disambiguator under reason 'other'. Null on rows written before 2026-08-14."),
+    .describe("The smart-limit bucket this refusal locked (comment_posts, react_posts, send_connection_requests, …). The disambiguator under reason 'other'. Null on rows written before 2026-08-14, and on a hit that turned out to be for an invitation's note alone: such a hit counts for no limit, not in the warmup score, not for the learned ceiling and not in the market benchmark."),
 
   // Activity counters frozen at quota-hit moment
-  daily_count: z.number(),
-  seven_days_count: z.number(),
-  thirty_days_count: z.number(),
+  daily_count: z.number()
+    .describe('Successful actions of that bucket since 00:00 UTC, as they stood when LinkedIn refused. Replies that spent no limit (reply_to_inbound on the message sends) are in none of the three counts, so on an account that answers a lot they read lower than what it sent.'),
+  seven_days_count: z.number().describe('The same over the 7 days before the refusal.'),
+  thirty_days_count: z.number().describe('The same over the 30 days before the refusal.'),
 
   // Lock expiry: mirrored into linkedin-account-smart-limits in the same tx
-  linkedin_quota_hit_till: z.string().describe('LinkedIn-side hard-lock expiry (ISO 8601, UTC).'),
+  linkedin_quota_hit_till: z.string().describe("When the lock runs out (ISO 8601, UTC): the bucket sends nothing before it and answers 429 linkedin_strike with this time as retry_after. LinkedIn's limit can stand longer than the lock: then the next try is refused again and locks again."),
 
   // Snapshot pointer: latest warmup snapshot at quota-hit time
   linkedin_account_snapshot_sid: z.string().nullable(),
@@ -47,7 +49,7 @@ const LinkedinAccountQuotaHit = z.object({
   // Timestamps: append-only
   created_at: z.string(),
   updated_at: z.string()
-    .describe('ISO 8601 UTC: written with the row and never moved (the log is append-only), so it equals created_at.'),
+    .describe('ISO 8601 UTC: written with the row, so it equals created_at, and moved only when a hit that was for an invitation\'s note alone is taken out of the count (limit_type becomes null).'),
 }).passthrough();
 
 const LinkedinAccountQuotaHitCounts = z.object({}).passthrough();
@@ -60,8 +62,8 @@ const LinkedinAccountQuotaHitFilter = z.object({
   linkedin_account_sid: filterOp(z.string(), ['eq', 'in']).optional(),
   linkedin_account_snapshot_sid: filterOp(z.string(), ['eq', 'in', 'is_null']).optional(),
   reason: filterOp(z.string(), ['eq', 'ne', 'in', 'nin']).optional(),
-  limit_type: filterOp(z.string(), ['eq', 'ne', 'in', 'nin']).optional()
-    .describe('The smart-limit bucket the refusal locked (send_messages, send_connection_requests, ...). One reason can lock more than one bucket.'),
+  limit_type: filterOp(z.string(), ['eq', 'ne', 'in', 'nin', 'is_null']).optional()
+    .describe('The smart-limit bucket the refusal locked (send_messages, send_connection_requests, ...). One reason can lock more than one bucket. is_null false: only the hits that count for a limit.'),
   has_premium: filterOp(z.boolean(), ['eq']).optional(),
   has_sn: filterOp(z.boolean(), ['eq']).optional(),
   has_recruiter: filterOp(z.boolean(), ['eq']).optional(),
@@ -89,8 +91,8 @@ export const linkedinAccountQuotaHitsTools: ToolDefinition[] = [
     ...base,
     name: 'search_linkedin_account_quota_hits',
     description:
-      'List LinkedIn-side block events (weekly connection-request cap, InMail rate-limit, a 429 on any action bucket, …) for the team: immutable, append-only, one row per (account, reason, bucket) per 12h dedup window. ' +
-      'Use for: "is this account currently locked" (linkedin_quota_hit_till: { gt: "<now>" }), block-frequency trend, and "at what action volumes do blocks happen" (read the daily_count distribution). include[] linkedin_account / linkedin_account_snapshot correlate the block with account state at hit time. ' +
+      'List LinkedIn-side block events (weekly connection-request cap, InMail rate-limit, a 429 on any action bucket, …) for the team: append-only, one row per (account, reason, bucket) per 12h dedup window. ' +
+      'Use for: "is this account currently locked" (linkedin_quota_hit_till: { gt: "<now>" }), block-frequency trend, and "at what action volumes do blocks happen" (read the daily_count distribution, with limit_type is_null false). include[] linkedin_account / linkedin_account_snapshot correlate the block with account state at hit time. ' +
       'NOT for setting/clearing a lock (that lives on linkedin-account-smart-limits.linkedin_quota_hit_till) or per-target blocks (linkedin-account-block-log). No q. Sort: created_at (default desc) | linkedin_quota_hit_till.',
     toolClass: 'typical',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-account-quota-hits/search' },

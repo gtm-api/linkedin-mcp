@@ -55,8 +55,10 @@ const LinkedinAccountSnapshot = z.object({
   tips: z.record(z.unknown()),
   smart_limits_enabled: z.boolean(),
   smart_limits: z.record(z.unknown()),
-  fact_limits: z.record(z.unknown()),
-  executed_actions: z.record(z.number()),
+  fact_limits: z.record(z.unknown())
+    .describe('By limit_type: the limit the period ran under and what it spent (daily_limit, smart_limit, done_today_count, hold_till). exempt_replies is there only on a bucket that had some: the replies of the period that spent no limit (reply_to_inbound on the message sends).'),
+  executed_actions: z.record(z.number())
+    .describe('By limit_type: the successful actions since the previous snapshot, as the daily limits count them. Replies that spent no limit are not in it: fact_limits.{limit_type}.exempt_replies holds them, only when there were some, and the messages of the period are the two together.'),
 
   // Audit: shared AccessIdentityValue
   created_by: AccessIdentityValue,
@@ -118,6 +120,7 @@ export const linkedinAccountSnapshotsTools: ToolDefinition[] = [
     description:
       'Per-account warmup snapshots over time (immutable, append-only, captured ~every 22h by the scheduler). ' +
       'Use for: a warmup trend over N days (filter linkedin_account_sid + created_at range), before/after compare (paused automation, rotated proxy/nickname), and reading warmup_breakdown + tips to explain WHY a warmup_score is what it is (score = round(100 × ∏(1 − penalty_pct/100)) over 6 compounding drivers). ' +
+      'executed_actions counts what the daily limits count: replies that spent no limit stand apart in fact_limits.{limit_type}.exempt_replies. ' +
       'For the LATEST snapshot per account use linkedin-accounts.search with include[]=linkedin_account_snapshot (1:1); searching here for the latest is more expensive. ' +
       'No q (no text-searchable fields). Sort: created_at (default desc) | warmup_score. include[]: linkedin_account.',
     toolClass: 'typical',

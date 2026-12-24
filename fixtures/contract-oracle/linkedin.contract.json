@@ -45006,6 +45006,22 @@
                     "between": null
                 },
                 {
+                    "field": "reply_to_inbound",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "attachments",
                     "rules": [
                         "sometimes",
@@ -46002,6 +46018,22 @@
                     "between": null
                 },
                 {
+                    "field": "reply_to_inbound",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "attachments",
                     "rules": [
                         "sometimes",
@@ -46356,6 +46388,22 @@
                     "min": null,
                     "max": null,
                     "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "reply_to_inbound",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
                     "between": null
                 }
             ],
@@ -71182,6 +71230,7 @@
         "latest_refresh_failed": "The live read did not complete; retry in a minute.",
         "linkedin_account_exists": "A LinkedIn account is already bound to this browser; delete it first, or use it.",
         "linkedin_page_unreadable": "LinkedIn answered this page in a shape the reader could not read (an interstitial, a session surface or a changed page), so nothing is reported rather than a wrong empty page; retry in a minute, and if it repeats the page reader needs an update.",
+        "linkedin_strike": "LinkedIn itself refused this kind of action for the account (context.limit_type), so none goes out from it until context.retry_after, and nothing overrides that. Wait until then, or act from another account.",
         "login_already_confirmed": "This session already carries a different login result.",
         "login_error_reason_required": "A login result other than success needs login_error_reason.",
         "login_not_confirmed": "The login of this session was not confirmed, so the browser cannot be run from it.",
@@ -71205,6 +71254,7 @@
         "not_a_login_session": "This session is not a login session, so it has no login result to confirm.",
         "not_connected": "The target is not a 1st-degree connection of this account, and this action needs one; send a connection request first, or act from an account that is connected.",
         "not_this_message": "{field} names no attempt of this same send that is in doubt; name the activity_log_sid a 409 or check-sent gave for this client_reference and place, or for these words and this place without a key.",
+        "note_allowance_spent": "LinkedIn takes no more invitations with a note from this account until context.note_available_at: the month's allowance of them is used up, and this one was not sent. Send the invitation without the note, or pass allow_no_note_fallback: true to have it go without one.",
         "operation_blocked": "LinkedIn refused this operation for this account; see context.reason for the cause.",
         "page_size_above_linkedin_max": "LinkedIn's content search serves at most 50 posts per page and answers a larger request with an empty page, so page_size stops at 50 here; ask for 50 or fewer and follow paging.next_cursor for the rest.",
         "period_inverted": "period.from is after period.to; swap them.",

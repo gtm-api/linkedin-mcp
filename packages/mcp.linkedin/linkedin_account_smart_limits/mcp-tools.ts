@@ -92,10 +92,12 @@ const LinkedinAccountSmartLimit = z.object({
   delay_in_seconds: z.number(),
 
   // Counter (today's usage)
-  done_today_count: z.number(),
+  done_today_count: z.number()
+    .describe("Units of the bucket spent on the account's current day. Replies that spent no limit (reply_to_inbound on the message sends) are not in it, so an account can send more messages in a day than this shows."),
   // include-only read-time aggregate (linkedin_account_smart_limits include);
   // absent on the standalone search/get surface ⇒ .optional()
-  done_7d_count: z.number().nullable().optional(),
+  done_7d_count: z.number().nullable().optional()
+    .describe('The last 7 days, counted the same way. Only on the rows an account search includes.'),
   last_reset_at: z.string(),
 
   // No smart toggle on the row since 2026-09-10: whether the warmup governs it
@@ -106,7 +108,8 @@ const LinkedinAccountSmartLimit = z.object({
   // latches hold_till = midnight, so a spent daily budget IS `held`.
   status: z.enum(['active', 'held', 'linkedin_blocked']),
   hold_till: z.string().nullable(),
-  linkedin_quota_hit_till: z.string().nullable(),
+  linkedin_quota_hit_till: z.string().nullable()
+    .describe("LinkedIn's own lock on the bucket: nothing of it goes out before this moment (429 linkedin_strike, the same time in retry_after). After LinkedIn refused an invitation for its limit on them it is the account's next day and at least 12 hours away. Null when no lock stands."),
   // No pacing clock on the row: a dispatch reserves its slot before the call
   // leaves (the platform's own last_dispatch_at), so what a caller is told to
   // wait is context.retry_after on the 429, or pacing.next_call_after on a success.

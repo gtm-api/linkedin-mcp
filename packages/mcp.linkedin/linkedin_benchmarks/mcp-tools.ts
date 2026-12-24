@@ -26,7 +26,7 @@ const LinkedinBenchmark = z.object({
 
   // Metric groups: parser-driven JSON namespaces (shape owned by MARKET_BENCHMARKS.md)
   group_1: z.record(z.unknown()).describe('Business conversions (MARKET_BENCHMARKS.md §3).'),
-  group_2: z.record(z.unknown()).describe('LinkedIn quota hits (§4).'),
+  group_2: z.record(z.unknown()).describe('LinkedIn quota hits (§4). A hit that names no limit_type was for an invitation\'s note alone and is not counted.'),
   group_3: z.record(z.unknown()).describe('LinkedIn logouts (§5).'),
 
   // Timestamp
