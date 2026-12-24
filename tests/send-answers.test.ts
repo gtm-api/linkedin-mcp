@@ -68,7 +68,7 @@ it('a day of get_email_accounts_daily_sends tells the replies outside the limit 
 
 const REPLY_SENDS = ['send_linkedin_message', 'send_linkedin_voice_message', 'send_linkedin_sales_nav_message'];
 
-it.each(REPLY_SENDS)('%s: limit_exempt says which way round it is', (tool) => {
+it.each([...REPLY_SENDS, 'send_email_message'])('%s: limit_exempt says which way round it is', (tool) => {
   const definition = tools.find((candidate) => candidate.name === tool);
   const meaning = fieldsOf(fieldsOf(definition?.outputSchema)?.result)?.limit_exempt?.description;
   expect(meaning).toMatch(/true: [^.]*spent no/);
@@ -138,6 +138,16 @@ const READ_BEFORE_THE_CALL: Array<{ toolset: string; tool: string; argument?: st
     tool: 'search_linkedin_account_smart_limits',
     says: [['how to ask what LinkedIn has locked now', /locked now, until when" \(linkedin_quota_hit_till: \{ gt: "<now>" \}\)/]],
   },
+  {
+    toolset: 'email.messaging',
+    tool: 'send_email_message',
+    argument: 'reply_to_inbound',
+    says: [
+      ['when the flag is for', /everybody in to wrote in the thread in the last 30 days/],
+      ['what an ignored flag does', /ignored and the mail counts/],
+      ['how a refusal shows an ignored flag', /409 daily_limit_exceeded with retry_after/],
+    ],
+  },
 ];
 
 describe('what an agent reads before it calls', () => {
@@ -154,6 +164,7 @@ describe('what an agent reads before it calls', () => {
     ['linkedin.messaging', 'reply_to_inbound'],
     ['linkedin.network', 'allow_no_note_fallback'],
     ['orchestration.mass-actions', 'allow_no_note_fallback'],
+    ['email.messaging', 'everybody in to'],
   ])('the line of %s in list_toolsets names %s', async (toolset, words) => {
     const { toolsets } = (await facade.get('list_toolsets')!({})).structuredContent as { toolsets: Array<{ toolset: string; description: string }> };
     expect(toolsets.find((candidate) => candidate.toolset === toolset)?.description).toContain(words);
