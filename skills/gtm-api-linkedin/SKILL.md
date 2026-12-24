@@ -163,8 +163,10 @@ reply leaves the day's budget alone and goes out even when that budget is spent.
 the flag against the stored conversation. Where it does not hold (nobody wrote there, the message
 is addressed to a person instead of a conversation, the free plan, more than 100 such replies a
 day) the flag is ignored and the message counts as usual, so nothing breaks, and
-`result.limit_exempt` in the answer says which it was. Leave the flag out of a first message and of
-a follow-up nobody answered.
+`result.limit_exempt` in the answer says which it was. On a spent day an ignored flag comes back as
+the refusal any message gets, `held` or `daily_saturation`; a reply the flag frees never gets those
+two. Their message may not be stored yet: refresh the conversation and send once more. Leave the
+flag out of a first message and of a follow-up nobody answered.
 
 **A note on a connection request is optional, and LinkedIn takes a limited number of them a
 month.** Past that the call is refused with `note_allowance_spent` and the date notes open again.
