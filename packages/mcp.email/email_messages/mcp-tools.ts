@@ -107,6 +107,8 @@ const SendResult = z.object({
   suppressed_recipients: z.array(z.string()).describe('Addresses on the stop-list, left out of this send.'),
   idempotent_replay: z.boolean().describe('true: an earlier send of this message answers the call; nothing was sent now.'),
   content_differs: z.boolean().optional().describe('On a replay: this call said something else than the send that answers it.'),
+  limit_exempt: z.boolean().optional()
+    .describe("Only when the call set reply_to_inbound true. true: the mail spent none of the mailbox's daily limit. false: the flag was not honoured and the mail counted. On a queued mail it is how the mail was queued, on a replay what the earlier send was."),
 });
 
 const SendPending = z.object({
@@ -229,7 +231,7 @@ export const emailMessagesTools: ToolDefinition[] = [
     ...base,
     name: 'send_email_message',
     description:
-      'Send an email from a connected mailbox: a new message (to, subject and one of body_html or body_text), a reply (reply_to_email_message_sid: subject, threading and the recipient come from the original) or a forward (forward_email_message_sid). Without scheduled_at it goes out now and item is the sent message; a refusal is a 409 whose context.reason and context.send_outcome say what happened. With scheduled_at it is queued (async true) and leaves under the mailbox\'s daily limit, window and warmup. Recipients on the stop-list are left out and listed in result.suppressed_recipients; all of them stopped is 409 recipient_suppressed. Always pass client_reference: a repeat under the same key and recipients is answered by the first send, never sent twice. On a timeout or 409 send_outcome_unknown do not send again: ask check_email_message_sent. Requires can_act_email_messages.',
+      'Send an email from a connected mailbox: a new message (to, subject and one of body_html or body_text), a reply (reply_to_email_message_sid: subject, threading and the recipient come from the original) or a forward (forward_email_message_sid). A reply to people who wrote in the thread in the last 30 days spends no daily limit with reply_to_inbound true. Without scheduled_at it goes out now; a refusal is a 409 whose context.reason and context.send_outcome say what happened, with context.retry_after for the mailbox\'s own limit or window. With scheduled_at it is queued (async true) and leaves under the mailbox\'s limit, window and warmup. Recipients on the stop-list are left out and listed in result.suppressed_recipients; all of them stopped is 409 recipient_suppressed. Always pass client_reference: a repeat under the same key and recipients is answered by the first send, never sent twice. On a timeout or 409 send_outcome_unknown do not send again: ask check_email_message_sent. Requires can_act_email_messages.',
     toolClass: 'complex',
     route: emailRoute('POST', '/api/email-messages/send'),
     operation: 'action',
@@ -241,9 +243,12 @@ export const emailMessagesTools: ToolDefinition[] = [
     stepEligible: true,
     scheduleRequired: true,
     inputSchema: z.object({
-      email_account_sid: sid('em_ac_').describe('The mailbox that sends; it must be active and not paused.'),
+      email_account_sid: sid('em_ac_')
+        .describe("The mailbox that sends; it must be active and not paused. When its daily limit is spent (409 daily_limit_exceeded) or its sending window is closed (409 outside_sending_window), context.retry_after is the moment to send again. A refusal of the provider's names no time, its throttle and its own quota included, although those come as daily_limit_exceeded too; neither does a window that never opens because its start is past its end."),
       reply_to_email_message_sid: sid('em_ms_').nullable().optional()
         .describe('Reply to this message of the same mailbox: subject, In-Reply-To and the thread are set for you, and to defaults to its sender.'),
+      reply_to_inbound: z.boolean().nullable().optional()
+        .describe("Set true on a reply (with reply_to_email_message_sid) that answers people who wrote to this mailbox. The mail then spends none of the mailbox's daily limit and goes out even when the limit is spent, the warmup ramp's cap included. Honoured when everybody in `to` wrote in that thread in the last 30 days, at most 3 people in cc and bcc together did not, and the mailbox sent fewer than 100 such replies today. A person who never wrote belongs in `cc`, not in `to`. An out-of-office, a read receipt and a bounce report are not a person who wrote. Otherwise the flag is ignored, never an error: the mail counts and can be refused as any other. result.limit_exempt says which it was. A scheduled reply is checked again on the day it goes out. The sending window, the interval of the queue, a paused mailbox, the stop-list and the provider's own limits hold a reply like any mail."),
       forward_email_message_sid: sid('em_ms_').nullable().optional()
         .describe('Forward this message of the same mailbox: the quoted original goes under your body; to is required. Never with reply_to_email_message_sid.'),
       include_original_attachments: z.boolean().nullable().optional().describe('With a forward: carry its attachments. Default true.'),

@@ -98,7 +98,8 @@ export const EmailAccountSendingWindow = z.object({
 });
 
 export const EmailAccountSendingLimits = z.object({
-  daily_limit: z.number().int().describe('Sends a day, 1 to 2000.'),
+  daily_limit: z.number().int()
+    .describe('Sends a day through this platform, 1 to 2000. Mail another tool sends from the mailbox, a warm-up service included, does not count, nor does a reply that spends no limit (reply_to_inbound on the send).'),
   min_interval_seconds: z.number().int().describe('Seconds between sends of the queue, 0 to 3600.'),
   sending_window: EmailAccountSendingWindow.nullable().describe('Null: send at any time, the day is the UTC day.'),
 });
@@ -192,7 +193,8 @@ export const EmailAccount = z.object({
   email_box_sid: z.string().nullable().describe('The email server the mailbox lives on.'),
   label: z.string().nullable().describe("The customer's own tag."),
   address_domain: z.string().describe('The part of address after the @.'),
-  sent_today: z.number().int().describe("Sends counted on the mailbox's current day; 0 once that day is over."),
+  sent_today: z.number().int()
+    .describe("What the daily limit has counted on the mailbox's current day: the mail sent through this platform. Mail another tool or a mail client sent from the mailbox is not in it, warm-up included, nor is a reply that spent no limit (reply_to_inbound). 0 once that day is over."),
   daily_cap_today: z.number().int().describe("Today's cap: the smaller of daily_limit and the warmup ramp."),
   warmup_day: z.number().int().nullable().describe('Day N of the ramp; null when warmup is off or done.'),
   auth_suspect: z.object({

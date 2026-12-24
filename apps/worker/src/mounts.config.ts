@@ -500,7 +500,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/email/messaging',
     name: 'gtm-email-messaging',
     instructions:
-      'GTM email inbox and sending: search_email_threads for triage, get_email_thread_llm_context to read a conversation, send_email_message to write (new mail, a reply by reply_to_email_message_sid, a forward; now or scheduled). Give every send a client_reference: a repeat under the same key is never sent twice, and after a timeout check_email_message_sent says what the send came to. Single messages: search, get with the body, update (read, flag, folders), archive, delete, attachments and the raw source. Sending and deleting are protected (preview → confirm).'
+      'GTM email inbox and sending: search_email_threads for triage, get_email_thread_llm_context to read a conversation, send_email_message to write (new mail, a reply by reply_to_email_message_sid, a forward; now or scheduled). Give every send a client_reference: a repeat under the same key is never sent twice, and after a timeout check_email_message_sent says what the send came to. A reply to people who wrote in the thread in the last 30 days spends no daily limit with reply_to_inbound true. Single messages: search, get with the body, update (read, flag, folders), archive, delete, attachments and the raw source. Sending and deleting are protected (preview → confirm).'
       + EMAIL_SERVER_NOTE,
     selectors: [
       pem('email_messages'),

@@ -11304,6 +11304,21 @@
                     "between": null
                 },
                 {
+                    "field": "reply_to_inbound",
+                    "rules": [
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "forward_email_message_sid",
                     "rules": [
                         "nullable",
@@ -17669,7 +17684,7 @@
         "body_fetch_failed": "The message body could not be fetched from the provider (see context.detail); a sync refreshes its locator.",
         "callback_host_registry_unavailable": "The identity service did not answer the callback-host lookup; retry in a minute.",
         "client_reference_frozen": "This message was already sent (or tried) under its client_reference, which its repeat and check-sent find it by; the client_reference cannot be set, changed or cleared now.",
-        "daily_limit_exceeded": "This account has used its daily sending budget; pass scheduled_at and the queue sends when budget allows.",
+        "daily_limit_exceeded": "This account has used its daily sending budget; send again after context.retry_after when the answer names it, or pass scheduled_at and the queue sends when budget allows.",
         "daily_sends_period_too_wide": "The period spans more than 31 days; narrow period.from / period.to.",
         "delegation_not_authorized": "The Workspace admin has not authorized this service account's client id for the Gmail scope (Admin console > Security > API controls > Domain-wide delegation: the client id with https://www.googleapis.com/auth/gmail.modify), so no mailbox token can be minted.",
         "dispatch_in_flight": "A send of this message is on its way (context.send_outcome in_flight), or it went out and its row is not stored (sent); ask again after context.retry_after, or ask check-sent. A sent answer without context.retry_after is final: the mail went out and no row will come.",
@@ -17722,7 +17737,7 @@
         "oauth_app_probe_rate_limited": "The OAuth app was probed too often; retry after retry_after.",
         "oauth_grant_invalid": "The provider refused this refresh token (revoked, expired, or from a mailbox that changed); connect the account again with a fresh consent.",
         "oauth_scope_insufficient": "The consent did not grant the mailbox scope this connection needs; connect again and accept the mail permission.",
-        "outside_sending_window": "The account's sending window is closed right now; pass scheduled_at, or widen the window on the account.",
+        "outside_sending_window": "The account's sending window is closed right now; send again after context.retry_after, when it next opens, or pass scheduled_at, or widen the window on the account. Without context.retry_after the window never opens (its start is past its end): change it on the account.",
         "period_inverted": "period.from is after period.to; swap them.",
         "period_too_wide": "The period spans more than 90 days; narrow period.from / period.to.",
         "place_required": "This client_reference names sends to more than one set of recipients; ask with the recipients of the send you mean (to, cc, bcc). context.places lists them.",

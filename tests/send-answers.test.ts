@@ -15,11 +15,11 @@ import { MOUNTS } from '@gtm/mcp-worker/src/mounts.config';
 // without the note it was given, and a reply did or did not spend the day's limit. The
 // `result` of a send was an open object in the output schema, which holds against any
 // body, so the public reference and an agent could miss such a field for months and
-// every gate stayed green. The bodies below are `result` blocks as the service prints
-// them (gtm.service.linkedin 2b93e996), and each key of theirs has to be a field the
-// schema declares and describes.
+// every gate stayed green. The bodies below are `result` blocks as the services print
+// them (gtm.service.linkedin 2b93e996, gtm.service.email a4c07cc), and each key of theirs
+// has to be a field the schema declares and describes.
 
-const tools: ToolDefinition[] = linkedinPackages.flatMap((pkg) => pkg.tools);
+const tools: ToolDefinition[] = [...linkedinPackages, ...emailPackages].flatMap((pkg) => pkg.tools);
 
 const ANSWERS: Array<{ tool: string; when: string; result: Record<string, unknown> }> = [
   {
@@ -37,6 +37,14 @@ const ANSWERS: Array<{ tool: string; when: string; result: Record<string, unknow
     { tool, when: 'a repeat of a reply whose flag was not honoured', result: { idempotent_replay: true, content_differs: false, target_resolved_via: null, limit_exempt: false } },
     { tool, when: 'a message without the flag, to a person named by a slug', result: { target_resolved_via: 'ledger' } },
   ]),
+  {
+    tool: 'send_email_message',
+    when: 'a reply that spent no limit',
+    result: {
+      activity_log: { sid: 'em_al_iO3hHIhsUFGk', action_type: 'send_attempt', status: 'success', reason: null },
+      suppressed_recipients: [], limit_exempt: true, idempotent_replay: false,
+    },
+  },
 ];
 
 describe('the answer of a send is in the reference, field by field', () => {
@@ -49,6 +57,13 @@ describe('the answer of a send is in the reference, field by field', () => {
     const silent = Object.keys(result).filter((key) => !declared[key]?.description);
     expect(silent, `${tool} answers these fields and its output schema does not say what they mean`).toEqual([]);
   });
+});
+
+it('a day of get_email_accounts_daily_sends tells the replies outside the limit apart', () => {
+  const definition = tools.find((candidate) => candidate.name === 'get_email_accounts_daily_sends');
+  const day = { date: '2026-11-04', email_account_sid: 'em_ac_A1b2C3d4E5f6', sent: 40, bounced: 0, limit_exempt: 3 };
+  // The parse drops a key the schema does not know, so the day comes back whole only when each of its keys is declared.
+  expect(fieldsOf(definition?.outputSchema)?.items.parse([day])).toEqual([day]);
 });
 
 const REPLY_SENDS = ['send_linkedin_message', 'send_linkedin_voice_message', 'send_linkedin_sales_nav_message'];
