@@ -335,10 +335,11 @@ const LinkedinAccountFilter = z.object({
 // measurement. Note that a whole-number score still encodes as `25` in JSON, so
 // consumers must accept both forms of number.
 const LinkedinAccountSsiResult = z.object({
-  status: z.string().describe('Plugin dispatch status for this read.'),
+  status: z.string()
+    .describe('success, failed or skipped. On anything but success the scores in ssi are zeros and no reading, and error_code and error_message beside this field say why: linkedin_403 when the account has no Sales Navigator seat.'),
   ssi: z.object({
     active_seat: z.boolean()
-      .describe('Whether the account holds a live Sales Navigator seat. False does NOT mean the scores are absent.'),
+      .describe('Whether LinkedIn reports a live Sales Navigator seat on the account. Also false on a read that did not succeed, where it says nothing about the seat.'),
     overall: z.number().describe('0-100, the sum of the four pillars. Fractional.'),
     pillars: z.object({
       professional_brand: z.number(),
@@ -1225,7 +1226,7 @@ export const linkedinAccountsTools: ToolDefinition[] = [
   {
     ...base,
     name: 'get_linkedin_account_my_ssi',
-    description: "Read the connected account's Social Selling Index: the overall score, the four pillars it is the sum of (professional brand, finding the right people, engaging with insights, building relationships), and where the account stands inside its industry and its own network. Answers WITHOUT a Sales Navigator seat, reporting that as active_seat: false with the scores still filled in, so it is a health signal for any account rather than a premium-only read. Identity-bound: the sid names the account whose own dashboard is read; there is no way to read someone else's SSI. Every score is FRACTIONAL (a real reading is 53.496, not 53), so do not round before comparing runs, the week-over-week movement is usually under a point.",
+    description: "Read the connected account's Social Selling Index: the overall score, the four pillars it is the sum of (professional brand, finding the right people, engaging with insights, building relationships), and where the account stands inside its industry and its own network. Requires a Sales Navigator seat on the account (has_sn): LinkedIn closed the index to everyone else in September 2026, Premium accounts included. Without the seat LinkedIn refuses: the call answers 200 with result.status `failed`, error_code `linkedin_403` and every score 0, so check status before storing one. A seat with a stale Sales Navigator session is refused the same way: run check_linkedin_account_premium_subscription with checks [\"sales_nav\"], then read again. Identity-bound: the sid names the account whose own dashboard is read; there is no way to read someone else's SSI. Every score is FRACTIONAL (a real reading is 53.496, not 53), so do not round before comparing runs, the week-over-week movement is usually under a point.",
     toolClass: 'trivial',
     route: { service: 'linkedin', method: 'POST', pathTemplate: '/api/linkedin-accounts/{sid}/get-my-ssi', sidParam: 'sid' },
     operation: 'action',
