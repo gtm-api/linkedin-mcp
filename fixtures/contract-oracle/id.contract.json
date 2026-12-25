@@ -8234,6 +8234,14 @@
                 {
                     "name": "Whitelabel",
                     "value": "whitelabel"
+                },
+                {
+                    "name": "WorkspaceResources",
+                    "value": "workspace_resources"
+                },
+                {
+                    "name": "EmailServer",
+                    "value": "email_server"
                 }
             ]
         },
@@ -8271,6 +8279,10 @@
                 {
                     "name": "BelowAgency",
                     "value": "below_agency"
+                },
+                {
+                    "name": "RenewalFailed",
+                    "value": "renewal_failed"
                 }
             ]
         },
@@ -8350,6 +8362,10 @@
                 {
                     "name": "PutAWorkspaceOn",
                     "value": "put_a_workspace_on"
+                },
+                {
+                    "name": "RetryPayment",
+                    "value": "retry_payment"
                 }
             ]
         },
@@ -9037,6 +9053,30 @@
                 {
                     "name": "ResourceTransferCanceled",
                     "value": "resource_transfer_canceled"
+                },
+                {
+                    "name": "SenderProfileMoveRequested",
+                    "value": "sender_profile_move_requested"
+                },
+                {
+                    "name": "SenderProfileMoveReminder",
+                    "value": "sender_profile_move_reminder"
+                },
+                {
+                    "name": "SenderProfileMoveRefused",
+                    "value": "sender_profile_move_refused"
+                },
+                {
+                    "name": "SenderProfileMoveCanceled",
+                    "value": "sender_profile_move_canceled"
+                },
+                {
+                    "name": "SenderProfileMoveCompleted",
+                    "value": "sender_profile_move_completed"
+                },
+                {
+                    "name": "SenderProfileMoveFailed",
+                    "value": "sender_profile_move_failed"
                 },
                 {
                     "name": "MailboxTrackingDomainRecordNeeded",
