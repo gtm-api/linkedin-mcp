@@ -143,7 +143,7 @@ const READ_BEFORE_THE_CALL: Array<{ toolset: string; tool: string; argument?: st
     tool: 'send_email_message',
     argument: 'reply_to_inbound',
     says: [
-      ['when the flag is for', /everybody in to wrote in the thread in the last 30 days/],
+      ['when the flag is for', /everybody in to has ever written in the thread/],
       ['what an ignored flag does', /ignored and the mail counts/],
       ['how a refusal shows an ignored flag', /409 daily_limit_exceeded with retry_after/],
     ],
