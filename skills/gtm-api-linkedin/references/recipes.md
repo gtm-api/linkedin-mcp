@@ -56,9 +56,9 @@ go on.
    question nobody asked.
 3. Draft, show the draft, then commit.
 4. Send the reply into the conversation, not to the person, and set `reply_to_inbound` when they
-   wrote there in the last 30 days. The reply then spends none of the day's budget, so a full day
-   does not hold back an answer. `result.limit_exempt` says whether the flag was honoured. A refusal
-   with `held` or `daily_saturation` says it was not: refresh the conversation and send once more.
+   have ever written there. The reply then spends none of the day's budget, so a full day does not
+   hold back an answer. `result.limit_exempt` says whether the flag was honoured. A refusal with
+   `held` or `daily_saturation` says it was not: refresh the conversation and send once more.
 
 Inbox reads are inbound and cheap. Replies are outward and go through the preview like everything
 else.

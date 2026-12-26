@@ -146,7 +146,7 @@ export const MOUNTS: MountConfig[] = [
     path: '/mcp/linkedin/messaging',
     name: 'gtm-linkedin-messaging',
     instructions:
-      'GTM LinkedIn conversations & messages: sync the inbox, search history, send messages / voice / InMail / Sales Navigator. Sends are protected (preview → confirm). Answering a person who wrote in the conversation in the last 30 days: name the conversation and pass reply_to_inbound true, and the reply spends no daily limit.',
+      'GTM LinkedIn conversations & messages: sync the inbox, search history, send messages / voice / InMail / Sales Navigator. Sends are protected (preview → confirm). Answering a person who has ever written in the conversation: name the conversation and pass reply_to_inbound true, and the reply spends no daily limit.',
     selectors: [
       p('linkedin_conversations'),
       p('linkedin_messages'),
