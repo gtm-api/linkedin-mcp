@@ -64802,6 +64802,90 @@
             "rules_reason": null
         },
         {
+            "method": "GET",
+            "uri": "internal/export/linkedin-accounts",
+            "controller": "App\\Export\\InternalExportController",
+            "action": "linkedinAccounts",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": "App\\Export\\Requests\\ExportLinkedinAccountRequest",
+            "rules": [
+                {
+                    "field": "after_clock",
+                    "rules": [
+                        "required",
+                        "string",
+                        "date_format:Y-m-d H:i:s"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "after_rank",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:-1",
+                        "max:1"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "integer",
+                    "in": null,
+                    "min": -1,
+                    "max": 1,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "after_id",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:0"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "integer",
+                    "in": null,
+                    "min": 0,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "limit",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:1",
+                        "max:500"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "integer",
+                    "in": null,
+                    "min": 1,
+                    "max": 500,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
             "method": "POST",
             "uri": "internal/handover/copy",
             "controller": "App\\Entities\\Handover\\InternalHandoverController",
