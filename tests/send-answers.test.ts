@@ -5,6 +5,7 @@ import { registerFacadeTools } from '@gtm/mcp-runtime/facade';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 import { MOUNTS } from '@gtm/mcp-worker/src/mounts.config';
@@ -70,7 +71,7 @@ it.each(REPLY_SENDS)('%s: limit_exempt says which way round it is', (tool) => {
 type Facade = Parameters<typeof registerFacadeTools>;
 type Listing = { pacing?: string; tools: Array<{ name: string; description: string; params: string[] }> };
 
-const registry = buildRegistry([...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...supportPackages]);
+const registry = buildRegistry([...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...calendarsPackages, ...supportPackages]);
 const facade = registerFacadeTools(
   { registerTool: () => undefined } as unknown as Facade[0],
   resolveMounts(registry, MOUNTS).filter((mount) => mount.config.facade !== 'toolsets'),

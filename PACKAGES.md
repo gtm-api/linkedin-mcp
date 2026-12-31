@@ -375,6 +375,27 @@ already), and a bulk payload does not pass through a model. `daily-sends` is a t
 schema of its own: its research row signs the route as `mcp`. The rule behind each is in the Decisions
 of `product/research/gtm.service.email/entities/email_box_settings.md` and `email_accounts.md`.
 
+## mcp.calendars: 2 mounts / 28 tools defined, 27 served
+
+| Mount group | Mount | Registry packages (tools) | Tools | Status |
+|---|---|---|---|---|
+| accounts | `/mcp/calendars/accounts` | calendar_accounts (12 defined: 9 served here, 2 on events, 1 REST only), calendars (5), calendar_connect_links (3), calendar_account_activity_log (1) | 18 | built 2026-12-31, not shipped |
+| events | `/mcp/calendars/events` | calendar_events (7), `get_calendar_free_busy` and `find_calendar_availability` from calendar_accounts, and `search_calendar_accounts` and `search_calendars` | 11 | built 2026-12-31, not shipped |
+
+2026-12-31 - `@gtm/mcp-calendars`, authored with the service from
+`product/research/gtm.service.calendars/entities/`: one definition per public route, 28 in 5
+packages, so the service enters the registry with a ratchet of 0 and an empty ledger. One
+definition is REST only (`surface: 'api'`): the CalDAV create of calendar-accounts takes the
+account's password on every call, and the hosted page of a connect link has the same form. The two
+scheduling reads of calendar-accounts (free-busy, availability) ride on the events mount with the
+events they read; the accounts and calendars searches ride there too, since a booking names an
+account and a calendar. Every output schema was parsed against the answers of a running service
+on a private stand, a live CalDAV server behind it, before the package was committed.
+
+The worker needs `CALENDARS_BASE_URL` (wrangler.toml), and the preflight refuses a deploy while
+nothing healthy answers `https://app.gtm-api.com/calendars/v4/live`: this package ships after the
+service is live (the umbrella's product/deployment/DEPLOY_QUEUE.md, `2026-12-31-calendars-service`).
+
 ## mcp.support: 1 mount / 2 tools
 
 No backend service: the two tools are `localHandler`s that query the Mintlify discovery index over
@@ -388,8 +409,8 @@ than answering from stale local data (Eugene, 2026-08-14).
 
 ## Facade
 
-`/mcp` exposes three facade tools over five services. Its catalog serves 355 tools
-(LinkedIn 211, ID 56, orchestration 20, email 66 and support 2). The other 37
+`/mcp` exposes three facade tools over six services. Its catalog serves 383 tools
+(LinkedIn 212, ID 56, orchestration 20, email 66, calendars 27 and support 2). The other 39
 definitions are available through REST.
 
 The support row used to be left out of the facade's selectors, with the note that "support is not a
@@ -405,10 +426,11 @@ facade's declared set equals the registry, which is what stops that number drift
 running on a local handler over the docs index instead of a backend service is a dispatch detail
 (`localHandler`), not a reason to hide it from the one endpoint that is meant to be the whole platform.
 
-Totals: **67 registry packages / 392 tools defined, 355 served**, over **23 mounts + 1 facade**. By
-service: linkedin 211 (27 packages), id 86 defined and 56 served (19), orchestration 23 defined and 20
-served (4), email 70 defined and 66 served (16), support 2 (1). Every number in this file is read off
-the built registry (`buildRegistry` over the five barrels, then `resolveMounts` over `MOUNTS`); the per-mount ones are the headroom table
+Totals: **72 registry packages / 422 tools defined, 383 served**, over **28 mounts + 1 facade**. By
+service: linkedin 212 (27 packages), id 87 defined and 56 served (19), orchestration 23 defined and 20
+served (4), email 70 defined and 66 served (16), calendars 28 defined and 27 served (5), support 2 (1).
+Every number in this file is read off
+the built registry (`buildRegistry` over the six barrels, then `resolveMounts` over `MOUNTS`); the per-mount ones are the headroom table
 `tests/worker-boot.test.ts` prints on a green run, so re-run it rather than editing a count by hand.
 
 2026-11-06 - linkedin 189 to 192 and scraping 24 to 25 (at cap) is this file catching up with the

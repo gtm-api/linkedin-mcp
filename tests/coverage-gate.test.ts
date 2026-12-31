@@ -5,6 +5,7 @@ import type { ToolDefinition, ToolPackage } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 
 // Coverage gate: the registry and the live backend surface must agree.
@@ -54,15 +55,16 @@ const publicRoutes = (service: string): ContractRoute[] => {
 const routeKey = (r: OracleRoute) => `${r.method} ${r.uri}`;
 const toolKey = (t: ToolDefinition) => `${t.route.method} ${t.route.pathTemplate.replace(/^\//, '')}`;
 
-const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email'; packages: ToolPackage[]; oracle: ContractRoute[]; baseline: number }[] = [
+const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email' | 'calendars'; packages: ToolPackage[]; oracle: ContractRoute[]; baseline: number }[] = [
   { name: 'linkedin', packages: linkedinPackages, oracle: publicRoutes('linkedin'), baseline: ratchet.linkedin.baseline },
   { name: 'id', packages: idPackages, oracle: publicRoutes('id'), baseline: ratchet.id.baseline },
   { name: 'orchestration', packages: orchestrationPackages, oracle: publicRoutes('orchestration'), baseline: ratchet.orchestration.baseline },
   { name: 'email', packages: emailPackages, oracle: publicRoutes('email'), baseline: ratchet.email.baseline },
+  { name: 'calendars', packages: calendarsPackages, oracle: publicRoutes('calendars'), baseline: ratchet.calendars.baseline },
 ];
 
 it('registry builds: all v2 invariants hold across every service', () => {
-  expect(() => buildRegistry([...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages])).not.toThrow();
+  expect(() => buildRegistry([...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...calendarsPackages])).not.toThrow();
 });
 
 for (const svc of SERVICES) {

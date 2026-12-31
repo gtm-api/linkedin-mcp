@@ -20,5 +20,6 @@
       "reason": "Ruling, research webhook_logs.md Domain (2026-09-12): a delivery to an integration sink names sink_ref and no webhook_sid, and sink rows are the integration's, never listed to the team's users or agents. The team's search reads WebhookLogService's base query, whereNull('sink_ref') (orchestration d0c2679), so every row it answers has a webhook_sid and no sink_ref."
     }
   ],
-  "email": []
+  "email": [],
+  "calendars": []
 }

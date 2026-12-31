@@ -3,6 +3,7 @@ import { buildRegistry, resolveMounts, type MountConfig, type ResolvedMount } fr
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 import { MOUNTS } from '@gtm/mcp-worker/src/mounts.config';
@@ -38,7 +39,7 @@ const WORKER_PACKAGES = [
   ...linkedinPackages,
   ...idPackages,
   ...orchestrationPackages,
-  ...emailPackages,
+  ...emailPackages, ...calendarsPackages,
   ...supportPackages,
 ];
 

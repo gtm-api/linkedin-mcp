@@ -4,6 +4,7 @@ import type { ToolDefinition, ToolPackage } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 
 // Contract parity gates: the Zod contract must not promise more than the PHP
@@ -203,11 +204,12 @@ const requestBaseline: RequestBaseline = readJson(`../${REQUEST_BASELINE_FILE}`)
 // with no tool has to be waived by name with a reason instead of passing because
 // nobody listed the service. gtm.service.email was that case until 2026-11-13,
 // when @gtm/mcp-email was authored.
-const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email'; packages: ToolPackage[]; oracle: Oracle }[] = [
+const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email' | 'calendars'; packages: ToolPackage[]; oracle: Oracle }[] = [
   { name: 'linkedin', packages: linkedinPackages, oracle: load('linkedin.contract.json') },
   { name: 'id', packages: idPackages, oracle: load('id.contract.json') },
   { name: 'orchestration', packages: orchestrationPackages, oracle: load('orchestration.contract.json') },
   { name: 'email', packages: emailPackages, oracle: load('email.contract.json') },
+  { name: 'calendars', packages: calendarsPackages, oracle: load('calendars.contract.json') },
 ];
 
 // ─── Zod introspection ──────────────────────────────────────────────────
@@ -1269,7 +1271,7 @@ for (const svc of SERVICES) {
 // (ReflectionAttribute::getArguments() returns only the passed arguments), which
 // is the only place that difference survives.
 
-const ORACLE_SERVICES = ['linkedin', 'id', 'orchestration', 'email'] as const;
+const ORACLE_SERVICES = ['linkedin', 'id', 'orchestration', 'email', 'calendars'] as const;
 
 describe('filter and item parity exemptions', () => {
   it('FILTER_NOT_THE_ENTITY_FILTER and ITEM_NOT_A_DOMAIN name only registered tools', () => {

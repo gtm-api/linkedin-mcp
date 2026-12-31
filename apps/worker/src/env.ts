@@ -22,6 +22,7 @@ export interface Env {
    * 409 email_box_not_ready, in the platform's error shape.
    */
   EMAIL_BASE_URL: string;
+  CALENDARS_BASE_URL: string;
   AUTH_ISSUER?: string;
   MCP_RESOURCE_URL?: string;
   AUTH_MODE?: string;

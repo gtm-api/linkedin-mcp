@@ -155,7 +155,7 @@ for (const [key, value] of Object.entries(vars)) {
 }
 
 // ── 2. the vars config.ts treats as fatal ──────────────────────────────────
-const REQUIRED_URLS = ['LINKEDIN_BASE_URL', 'ID_BASE_URL', 'ORCHESTRATION_BASE_URL', 'EMAIL_BASE_URL', 'AUTH_ISSUER', 'MCP_RESOURCE_URL'];
+const REQUIRED_URLS = ['LINKEDIN_BASE_URL', 'ID_BASE_URL', 'ORCHESTRATION_BASE_URL', 'EMAIL_BASE_URL', 'CALENDARS_BASE_URL', 'AUTH_ISSUER', 'MCP_RESOURCE_URL'];
 for (const key of REQUIRED_URLS) {
   const value = vars[key];
   if (value === undefined || value.trim() === '') {
@@ -338,6 +338,8 @@ const SERVICE_URL_VARS = [
   ['LINKEDIN_BASE_URL', 'linkedin'],
   ['ID_BASE_URL', 'id'],
   ['ORCHESTRATION_BASE_URL', 'orchestration'],
+  // gtm.service.calendars is one origin behind its prefix, like the three above (2026-12-31).
+  ['CALENDARS_BASE_URL', 'calendars'],
 ];
 for (const [varName, service] of SERVICE_URL_VARS) {
   const base = (vars[varName] ?? '').replace(/\/$/, '');

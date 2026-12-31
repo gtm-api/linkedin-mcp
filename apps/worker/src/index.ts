@@ -20,6 +20,7 @@ import {
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 import { MOUNTS } from './mounts.config';
@@ -36,6 +37,7 @@ const REGISTRY = buildRegistry([
   ...idPackages,
   ...orchestrationPackages,
   ...emailPackages,
+  ...calendarsPackages,
   ...supportPackages,
 ]);
 const RESOLVED = resolveMounts(REGISTRY, MOUNTS);

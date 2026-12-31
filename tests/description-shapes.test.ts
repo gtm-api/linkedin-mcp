@@ -5,6 +5,7 @@ import { fieldsOf, operatorsOf } from '@gtm/mcp-runtime';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 
@@ -15,7 +16,7 @@ import { supportPackages } from '@gtm/mcp-support';
 // tool never had, and search_webhook_logs showed include=webhook for a list: both were
 // among the most refused tools in the log this gate came from (2026-12-22).
 
-const tools: ToolDefinition[] = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...supportPackages]
+const tools: ToolDefinition[] = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...calendarsPackages, ...supportPackages]
   .flatMap((pkg) => pkg.tools);
 
 const filterOf = (tool: ToolDefinition): z.ZodRawShape => fieldsOf(tool.inputSchema.shape.filter) ?? {};

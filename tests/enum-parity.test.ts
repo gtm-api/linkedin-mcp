@@ -4,6 +4,7 @@ import type { ToolDefinition, ToolPackage } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 
 // ENUM PARITY. A sibling file to contract-parity.test.ts rather than a sixth
@@ -130,6 +131,7 @@ const SERVICES: { name: string; packages: ToolPackage[]; oracle: Oracle }[] = [
   { name: 'id', packages: idPackages, oracle: load('id.contract.json') },
   { name: 'orchestration', packages: orchestrationPackages, oracle: load('orchestration.contract.json') },
   { name: 'email', packages: emailPackages, oracle: load('email.contract.json') },
+  { name: 'calendars', packages: calendarsPackages, oracle: load('calendars.contract.json') },
 ];
 
 // ─── source B: the manual bridge ────────────────────────────────────────
@@ -293,6 +295,26 @@ const MANUAL_BRIDGE: BridgeEntry[] = [
   { service: 'email', entity: '*', at: 'triggered_by', enumClass: 'EmailAccountSyncRunTriggeredByEnum' },
   { service: 'email', entity: '*', at: 'wait_reason', enumClass: 'EmailAccountSyncRunWaitReasonEnum' },
   { service: 'email', entity: '*', at: 'action_type', enumClass: 'EmailAccountActivityLogActionTypeEnum' },
+
+  // ── calendars ──
+  // Rows embedded in other rows: the account beside a calendar or an event, the
+  // link a connect verb answers with, the log row a write leaves. The convention
+  // builds its candidates from the entity of the TOOL, so an embedded row's field
+  // reaches nothing, or (status) reaches the tool's own entity's enum. The
+  // path-qualified lines come first.
+  { service: 'calendars', entity: '*', at: 'calendar_account.status', enumClass: 'CalendarAccountStatusEnum' },
+  { service: 'calendars', entity: '*', at: 'calendar_connect_link.status', enumClass: 'CalendarConnectLinkStatusEnum' },
+  { service: 'calendars', entity: '*', at: 'activity_log.action_type', enumClass: 'CalendarAccountActivityLogActionTypeEnum' },
+  { service: 'calendars', entity: '*', at: 'activity_log.outcome', enumClass: 'CalendarAccountActivityLogOutcomeEnum' },
+  { service: 'calendars', entity: '*', at: 'activity_log.trigger', enumClass: 'CalendarAccountActivityLogTriggerEnum' },
+  // A link's provider is the account's: one vocabulary, owned by the account.
+  { service: 'calendars', entity: 'calendar_connect_links', at: 'provider', enumClass: 'CalendarAccountProviderEnum' },
+  { service: 'calendars', entity: '*', at: 'calendar_connect_link.provider', enumClass: 'CalendarAccountProviderEnum' },
+  // An account's default call is one of the event's conference providers.
+  { service: 'calendars', entity: '*', at: 'default_conference_provider', enumClass: 'CalendarEventConferenceProviderEnum' },
+  // The account's own answer to an invitation is the attendees' answer
+  // vocabulary: the class names the answer, the field says whose it is.
+  { service: 'calendars', entity: '*', at: 'my_response_status', enumClass: 'CalendarEventResponseStatusEnum' },
 ];
 
 // Alternative class-name prefixes for one oracle entity, tried after the entity

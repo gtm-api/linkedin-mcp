@@ -77,7 +77,7 @@ describe('cross-service step-eligibility', () => {
     // empty check would still read green.
     expect(contracts.length).toBeGreaterThanOrEqual(4);
     expect(contracts.map((contract) => contract.service).sort()).toEqual(
-      ['email', 'id', 'linkedin', 'orchestration'],
+      ['calendars', 'email', 'id', 'linkedin', 'orchestration'],
     );
     for (const contract of contracts) {
       expect(contract.routes.every((route) => typeof route.step_eligible === 'boolean'), `${contract.service}.contract.json predates the step_eligible field - run \`pnpm oracle:refresh\``).toBe(true);

@@ -8,6 +8,7 @@
     "@gtm/mcp-runtime": "workspace:*",
     "@gtm/mcp-linkedin": "workspace:*",
     "@gtm/mcp-email": "workspace:*",
+    "@gtm/mcp-calendars": "workspace:*",
     "@gtm/mcp-id": "workspace:*",
     "@gtm/mcp-orchestration": "workspace:*",
     "@gtm/mcp-support": "workspace:*",

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-export type ServiceId = 'linkedin' | 'id' | 'orchestration' | 'email' | 'support';
+export type ServiceId = 'linkedin' | 'id' | 'orchestration' | 'email' | 'calendars' | 'support';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 

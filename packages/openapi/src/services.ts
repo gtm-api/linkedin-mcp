@@ -30,7 +30,7 @@ export interface ServiceMeta {
 }
 
 /** The services that have a public `/api` surface in the registry. */
-export const PUBLIC_SERVICES: PublicServiceId[] = ['linkedin', 'id', 'orchestration', 'email'];
+export const PUBLIC_SERVICES: PublicServiceId[] = ['linkedin', 'id', 'orchestration', 'email', 'calendars'];
 
 export const SERVICE_META: Record<PublicServiceId, ServiceMeta> = {
   linkedin: {
@@ -66,6 +66,19 @@ export const SERVICE_META: Record<PublicServiceId, ServiceMeta> = {
     ],
     conventions: [
       "- A workspace may own several email servers, each with its own mailboxes and data, behind this one address. The `Email-Box-SID` header names the server a call is for (`em_bx_...`, listed by `POST /api/email-boxes/search` of gtm.service.id); without it the call goes to the workspace's primary server. A sid belongs to the server that answered it: on another server it is `not_found`. A workspace with no server serving yet answers 409 `conflict`, reason `email_box_not_ready`.",
+    ],
+  },
+  calendars: {
+    title: 'GTM API public contract: gtm.service.calendars',
+    summary:
+      'Connected calendars and everything driven through them: Google, Microsoft and CalDAV calendar accounts, the hosted links their owners sign in through, their calendars and events (read, written and answered at the provider, a repeating meeting as its dates), free-busy and availability over several people, and the log of what happened to each account.',
+    servers: [
+      { url: 'https://app.gtm-api.com/calendars/v4', description: 'Production, through the app.gtm-api.com gateway' },
+    ],
+    conventions: [
+      '- Every time is ISO 8601 in UTC. An all-day event starts at midnight UTC of its first day; `ends_at` is exclusive.',
+      '- A repeating event is a `master` row with its rule and one row per date inside a window of 30 days back and 395 days ahead: an `occurrence`, or an `exception` where that date was changed. A search lists the dates and leaves the masters out unless `kind` asks for them.',
+      '- A write goes to the calendar at its provider first, and the answer is what the provider then holds. What an account\'s provider cannot do is said on the account (`capabilities`) and refused with what works instead.',
     ],
   },
 };

@@ -37,6 +37,7 @@ describe('gtm.openapi.public', () => {
       'id',
       'orchestration',
       'email',
+      'calendars',
     ]);
     for (const document of result.documents) {
       expect(document.operations, `${document.service} generated zero operations`).toBeGreaterThan(0);

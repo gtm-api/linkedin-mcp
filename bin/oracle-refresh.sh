@@ -2,7 +2,7 @@
 # Regenerate (or verify) fixtures/contract-oracle/*.contract.json from the live backends.
 #
 #   pnpm oracle:refresh              # rewrite every fixture in SERVICES below
-#   pnpm oracle:refresh linkedin     # one or more (linkedin | id | orchestration | email)
+#   pnpm oracle:refresh linkedin     # one or more (linkedin | id | orchestration | email | calendars)
 #   pnpm oracle:check                # verify only: regenerate into a temp dir, fail on drift
 #   pnpm oracle:check email          # one or more
 #
@@ -47,7 +47,7 @@ OUT_REL="storage/app/contract-oracle.json"   # container-relative, must stay und
 # Every backend that registers `gtm:contract-oracle` in src/bootstrap/app.php.
 # Add a service here the same day you add it there, otherwise its fixture rots
 # unnoticed: nothing else in this repo knows the service exists.
-SERVICES=("linkedin" "id" "orchestration" "email")
+SERVICES=("linkedin" "id" "orchestration" "email" "calendars")
 
 MODE="write"
 SELECTED=""

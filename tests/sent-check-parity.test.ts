@@ -3,6 +3,7 @@ import type { ToolDefinition } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 
@@ -18,7 +19,7 @@ import { supportPackages } from '@gtm/mcp-support';
 // field the service names it with: linkedin_account_sid by default,
 // email_account_sid on the email send (sentCheck.accountKey, 2026-11-13).
 
-const tools: ToolDefinition[] = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...supportPackages].flatMap(
+const tools: ToolDefinition[] = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...calendarsPackages, ...supportPackages].flatMap(
   (pkg) => pkg.tools,
 );
 /** The field a send and its check name the account with. */

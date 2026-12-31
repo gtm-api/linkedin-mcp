@@ -8,6 +8,7 @@ const p = (entity: string) => ({ kind: 'package' as const, id: `mcp.linkedin/${e
 const pid = (entity: string) => ({ kind: 'package' as const, id: `mcp.id/${entity}` });
 const por = (entity: string) => ({ kind: 'package' as const, id: `mcp.orchestration/${entity}` });
 const pem = (entity: string) => ({ kind: 'package' as const, id: `mcp.email/${entity}` });
+const pcal = (entity: string) => ({ kind: 'package' as const, id: `mcp.calendars/${entity}` });
 
 // What every email mount says about the server field. A workspace may own
 // several email servers, each its own deployment with its own mailboxes and
@@ -529,6 +530,46 @@ export const MOUNTS: MountConfig[] = [
     facade: 'none',
   },
   {
+    // gtm.service.calendars, the accounts side: connecting a calendar, its
+    // calendars, the links a person signs in through and the account's log. The
+    // CalDAV create is REST only (it takes a password). The two scheduling reads of
+    // the calendar_accounts package (free-busy, availability) ride on
+    // /mcp/calendars/events with the events they read; the tools' own `mount`
+    // field says the same thing.
+    path: '/mcp/calendars/accounts',
+    name: 'gtm-calendars-accounts',
+    instructions:
+      'GTM calendar accounts: a person\'s calendar at Google, Microsoft or a CalDAV server (iCloud, Fastmail, Nextcloud), connected to the workspace. To connect one, request_calendar_account_connect_link and send the person its connect_url; a mailbox that is already connected gives its calendar through connect_calendar_account_from_email_account. Then search_calendar_accounts (status active means it is read and takes writes), search_calendars for its calendars, and search_calendar_account_activity_log when an account stopped syncing. Events, free time and bookings are on /mcp/calendars/events.',
+    selectors: [
+      pcal('calendar_accounts'),
+      { kind: 'exclude', name: 'get_calendar_free_busy' },
+      { kind: 'exclude', name: 'find_calendar_availability' },
+      pcal('calendars'),
+      pcal('calendar_connect_links'),
+      pcal('calendar_account_activity_log'),
+    ],
+    maxTools: 25,
+    facade: 'none',
+  },
+  {
+    // gtm.service.calendars, the scheduling side: the events, the free time and
+    // the booking. search_calendar_accounts and search_calendars ride here too:
+    // an event is written into a calendar, and a free-time question names accounts.
+    path: '/mcp/calendars/events',
+    name: 'gtm-calendars-events',
+    instructions:
+      'GTM calendar events and scheduling over the connected calendars (Google, Microsoft, CalDAV). To book: search_calendar_accounts for the people, find_calendar_availability for a time everybody is free, search_calendars for a calendar the account can write into (is_read_only false), then create_calendar_event with the attendees and a call. search_calendar_events lists what is in the calendars (a repeating meeting as its dates); update_calendar_event and delete_calendar_event take scope for one date of a series or the whole of it; respond_to_calendar_event answers an invitation. Every write goes to the person\'s own calendar at its provider, and the attendees are told by the provider.',
+    selectors: [
+      pcal('calendar_events'),
+      { kind: 'tool', name: 'get_calendar_free_busy' },
+      { kind: 'tool', name: 'find_calendar_availability' },
+      { kind: 'tool', name: 'search_calendar_accounts' },
+      { kind: 'tool', name: 'search_calendars' },
+    ],
+    maxTools: 25,
+    facade: 'none',
+  },
+  {
     path: '/mcp/support/knowledge',
     name: 'gtm-support-knowledge',
     instructions:
@@ -544,7 +585,7 @@ export const MOUNTS: MountConfig[] = [
     name: 'gtm-mcp',
     instructions:
       'GTM unified MCP endpoint: the whole platform behind 3 meta-tools. Call list_toolsets to see the domains, get_toolset_tools to inspect one (verbose:true shows what each tool takes), then call_tool to run any tool by name. Dangerous tools still require the preview → confirm step.',
-    // All FIVE services, support included. The facade does not route through
+    // All SIX services, support included. The facade does not route through
     // these selectors: discovery comes from the catalog of domain mounts that
     // index.ts passes in (every non-facade mount, support.knowledge among them)
     // and call_tool resolves against the whole registry, so the KB tools were
@@ -560,6 +601,7 @@ export const MOUNTS: MountConfig[] = [
       { kind: 'service', service: 'id' },
       { kind: 'service', service: 'orchestration' },
       { kind: 'service', service: 'email' },
+      { kind: 'service', service: 'calendars' },
       { kind: 'service', service: 'support' },
     ],
     facade: 'toolsets',

@@ -30,6 +30,7 @@ import type { ToolDefinition, ToolPackage } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 import { supportPackages } from '@gtm/mcp-support';
 import { z } from 'zod';
@@ -49,6 +50,7 @@ const ALL_PACKAGES: ToolPackage[] = [
   ...idPackages,
   ...orchestrationPackages,
   ...emailPackages,
+  ...calendarsPackages,
   ...supportPackages,
 ];
 

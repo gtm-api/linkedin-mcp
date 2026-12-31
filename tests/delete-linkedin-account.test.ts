@@ -22,7 +22,7 @@ const ctx: DispatchContext = {
     logger: { info: vi.fn(), error: vi.fn() },
     config: {
       envName: 'test', version: 'test', backendTimeoutMs: 1000, responseCharBudget: 48000, maxBatchSize: 1,
-      baseUrls: { linkedin: 'https://backend.invalid', id: '', email: '', support: '', orchestration: '' },
+      baseUrls: { linkedin: 'https://backend.invalid', id: '', email: '', calendars: '', support: '', orchestration: '' },
       previewGate: { enabled: false, secret: null, ttlSeconds: 1 },
       rateLimit: { enabled: false, windowSeconds: 60, callsPerWindow: 0, writesPerWindow: 0 },
     },

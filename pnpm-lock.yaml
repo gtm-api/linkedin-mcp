@@ -35,6 +35,9 @@ importers:
       '@cfworker/json-schema':
         specifier: ^4.1.1
         version: 4.1.1
+      '@gtm/mcp-calendars':
+        specifier: workspace:*
+        version: link:../../packages/mcp.calendars
       '@gtm/mcp-email':
         specifier: workspace:*
         version: link:../../packages/mcp.email
@@ -81,6 +84,25 @@ importers:
       wrangler:
         specifier: 4.110.0
         version: 4.110.0(@cloudflare/workers-types@5.20260711.1)
+
+  packages/mcp.calendars:
+    dependencies:
+      '@gtm/mcp-runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@gtm/mcp-shared':
+        specifier: workspace:*
+        version: link:../shared
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@types/node@24.13.3)(vite@8.1.4(@types/node@24.13.3)(esbuild@0.28.1)(yaml@2.9.0))
 
   packages/mcp.email:
     dependencies:
@@ -182,6 +204,9 @@ importers:
       '@asteasolutions/zod-to-openapi':
         specifier: 7.3.4
         version: 7.3.4(zod@3.25.76)
+      '@gtm/mcp-calendars':
+        specifier: workspace:*
+        version: link:../mcp.calendars
       '@gtm/mcp-email':
         specifier: workspace:*
         version: link:../mcp.email
@@ -260,6 +285,9 @@ importers:
 
   tests:
     dependencies:
+      '@gtm/mcp-calendars':
+        specifier: workspace:*
+        version: link:../packages/mcp.calendars
       '@gtm/mcp-email':
         specifier: workspace:*
         version: link:../packages/mcp.email

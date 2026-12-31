@@ -6,6 +6,7 @@ import { generate } from '@gtm/mcp-openapi';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 
 // An example request is one that can be sent, and it shows what we advise.
@@ -19,7 +20,7 @@ import { orchestrationPackages } from '@gtm/mcp-orchestration';
 // flag is false when it is left out, and then an invitation whose note cannot go is refused. That is
 // the caller's choice to make, not a surprise to copy out of an example.
 
-const examples = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages]
+const examples = [...linkedinPackages, ...idPackages, ...orchestrationPackages, ...emailPackages, ...calendarsPackages]
   .flatMap((pkg) => pkg.tools)
   .flatMap((tool) => (tool.requestExample ? [{ name: tool.name, tool, example: tool.requestExample }] : []));
 

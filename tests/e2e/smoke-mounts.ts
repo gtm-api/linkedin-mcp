@@ -149,6 +149,9 @@ export const EMAIL_MOUNTS: SmokeMount[] = [
   { path: '/mcp/email/infrastructure', name: 'gtm-email-infrastructure', search: 'search_email_oauth_apps' },
   { path: '/mcp/email/messaging', name: 'gtm-email-messaging', search: 'search_email_threads' },
   { path: '/mcp/email/deliverability', name: 'gtm-email-deliverability', search: 'search_email_suppressions' },
+  // gtm.service.calendars (2026-12-31). Each mount has a plain read of the workspace's own rows.
+  { path: '/mcp/calendars/accounts', name: 'gtm-calendars-accounts', search: 'search_calendar_accounts' },
+  { path: '/mcp/calendars/events', name: 'gtm-calendars-events', search: 'search_calendar_events' },
 ];
 
 export const ALL_SMOKE_MOUNTS: SmokeMount[] = [

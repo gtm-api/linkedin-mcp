@@ -159,6 +159,10 @@ ORCHESTRATION_BASE_URL = "https://app.gtm-api.com/orchestration/v4"
 # than a route answers 404 for that route alone. product/deployment/DEPLOY_QUEUE.md
 # of the umbrella holds that check for the release that ships these mounts.
 EMAIL_BASE_URL = "https://app.gtm-api.com/email/v4"
+# gtm.service.calendars: one deployment per cluster behind /calendars/v4. The two
+# calendar mounts are served, so requiredBaseUrlServices() includes 'calendars' and
+# the preflight refuses a deploy while nothing healthy answers this prefix.
+CALENDARS_BASE_URL = "https://app.gtm-api.com/calendars/v4"
 # OAuth resource-server identity. With AUTH_MODE=jwt these are REQUIRED: without
 # them the iss and aud checks would have nothing to compare against, so the
 # worker refuses every request with 503 and /health says which one is missing.

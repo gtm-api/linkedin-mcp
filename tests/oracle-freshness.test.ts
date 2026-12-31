@@ -4,6 +4,7 @@ import type { ToolDefinition, ToolPackage } from '@gtm/mcp-runtime/types';
 import { linkedinPackages } from '@gtm/mcp-linkedin';
 import { idPackages } from '@gtm/mcp-id';
 import { emailPackages } from '@gtm/mcp-email';
+import { calendarsPackages } from '@gtm/mcp-calendars';
 import { orchestrationPackages } from '@gtm/mcp-orchestration';
 
 // Ledger gate: keeps the debt the oracle fixtures expose written down, route by
@@ -57,11 +58,12 @@ const ledger = readJson('../fixtures/contract-oracle/drift-ledger.json');
 const routeKey = (r: OracleRoute) => `${r.method} ${r.uri}`;
 const toolKey = (t: ToolDefinition) => `${t.route.method} ${t.route.pathTemplate.replace(/^\//, '')}`;
 
-const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email'; packages: ToolPackage[] }[] = [
+const SERVICES: { name: 'linkedin' | 'id' | 'orchestration' | 'email' | 'calendars'; packages: ToolPackage[] }[] = [
   { name: 'linkedin', packages: linkedinPackages },
   { name: 'id', packages: idPackages },
   { name: 'orchestration', packages: orchestrationPackages },
   { name: 'email', packages: emailPackages },
+  { name: 'calendars', packages: calendarsPackages },
 ];
 
 const REFRESH = 'run `pnpm oracle:check` to prove the fixture is current, `pnpm oracle:refresh` to update it, then reconcile';
