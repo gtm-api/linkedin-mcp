@@ -455,6 +455,7 @@ export const EmailConnectLink = z.object({
   display_name: z.string().nullable(),
   label: z.string().nullable().describe("The customer's own tag; carried by the IMAP form."),
   client_reference: z.string().nullable().describe("The caller's own id of the link; email-accounts.signed-in says it."),
+  with_calendar: z.boolean().optional().describe('The sign-in asks the calendar beside the mail. Absent on a server whose release asks the mail alone.'),
   connect_url: z.string()
     .describe('The link itself. It stays the same through extend and changes on renew. Whoever holds it can connect a mailbox to the workspace.'),
   status: EmailConnectLinkStatus

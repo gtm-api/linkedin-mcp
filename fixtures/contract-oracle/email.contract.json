@@ -1401,6 +1401,12 @@
                         "has_default": false
                     },
                     {
+                        "name": "with_calendar",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
                         "name": "connect_url",
                         "type": "string",
                         "nullable": false,
@@ -6949,6 +6955,21 @@
                     "between": null
                 },
                 {
+                    "field": "with_calendar",
+                    "rules": [
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
                     "field": "_meta",
                     "rules": [
                         "nullable",
@@ -7937,6 +7958,22 @@
                     "in": null,
                     "min": null,
                     "max": 2048,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "with_calendar",
+                    "rules": [
+                        "sometimes",
+                        "nullable",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": true,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
                     "size": null,
                     "between": null
                 },
@@ -15235,6 +15272,74 @@
         },
         {
             "method": "POST",
+            "uri": "internal/email-accounts/{sid}/provider-access-token",
+            "controller": "App\\Entities\\EmailAccount\\InternalEmailAccountController",
+            "action": "providerAccessToken",
+            "operation": null,
+            "mass_action": false,
+            "step_eligible": false,
+            "step_tool": null,
+            "schedule_required": false,
+            "declared_arguments": [],
+            "required_permission": null,
+            "internal": true,
+            "request_class": "App\\Entities\\EmailAccount\\Requests\\InternalEmailAccountProviderAccessTokenRequest",
+            "rules": [
+                {
+                    "field": "team_sid",
+                    "rules": [
+                        "required",
+                        "string",
+                        "starts_with:ts_tm_",
+                        "size:18"
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": 18,
+                    "between": null
+                },
+                {
+                    "field": "purpose",
+                    "rules": [
+                        "required",
+                        "string",
+                        "in:\"calendar\""
+                    ],
+                    "required": true,
+                    "nullable": false,
+                    "type": "string",
+                    "in": [
+                        "calendar"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                },
+                {
+                    "field": "fresh",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ],
+                    "required": false,
+                    "nullable": false,
+                    "type": "boolean",
+                    "in": null,
+                    "min": null,
+                    "max": null,
+                    "size": null,
+                    "between": null
+                }
+            ],
+            "rules_reason": null
+        },
+        {
+            "method": "POST",
             "uri": "internal/email-box-settings/export",
             "controller": "App\\Entities\\EmailBoxSettings\\InternalEmailBoxSettingsController",
             "action": "export",
@@ -17667,6 +17772,8 @@
         "attachment_store_failed": "The send's files could not be stored (see context.detail), so nothing was sent or queued; retry shortly.",
         "attachment_too_large": "The attachments together exceed the size a send may carry (context.max_bytes).",
         "body_fetch_failed": "The message body could not be fetched from the provider (see context.detail); a sync refreshes its locator.",
+        "calendar_needs_provider_sign_in": "The calendar is asked on a sign-in at Google or Microsoft: {field} takes true for a mailbox that connects through one, not for IMAP and SMTP, a hosted mailbox or a grant application.",
+        "calendar_scope_missing": "The mailbox works and its sign-in does not cover the calendar; reconnect it with with_calendar: true and have its owner sign in again.",
         "callback_host_registry_unavailable": "The identity service did not answer the callback-host lookup; retry in a minute.",
         "client_reference_frozen": "This message was already sent (or tried) under its client_reference, which its repeat and check-sent find it by; the client_reference cannot be set, changed or cleared now.",
         "daily_limit_exceeded": "This account has used its daily sending budget; pass scheduled_at and the queue sends when budget allows.",
@@ -17675,7 +17782,10 @@
         "dispatch_in_flight": "A send of this message is on its way (context.send_outcome in_flight), or it went out and its row is not stored (sent); ask again after context.retry_after, or ask check-sent. A sent answer without context.retry_after is final: the mail went out and no row will come.",
         "dns_resolvers_unavailable": "The DNS resolvers did not answer, so the domain could not be verified; retry in a minute.",
         "domain_bound_other_team": "This domain is already registered in another workspace.",
+        "email_account_moved": "The mailbox moved to another email server of this workspace (context.email_box_sid); ask the server that holds it now.",
         "email_account_on_another_server": "This address is already a mailbox of this workspace on another of its email servers (context.email_box_sid, context.email_box_name; the mailbox is context.email_account_sid), and a workspace holds one mailbox per address, so nothing was connected; use it on that server, move it to this one (Email Accounts, Move to another server), or delete it there and connect it here again.",
+        "email_account_provider_unsupported": "A calendar rides a mailbox that signed in at Google or Microsoft through its owner's consent; this one connects another way (context.provider), so its calendar connects through a calendar connect link.",
+        "email_account_reconnect_required": "The mailbox needs a new sign-in (context.status) before its calendar can be reached; reconnect it.",
         "email_box_dump_not_ready": "The mailbox dump is not finished (see context.status); retry once it is done.",
         "email_box_ops_disabled": "This deployment is not a workspace mailbox host; box operations are off here.",
         "email_box_required": "Name the email server this call is for in the Email-Box-SID header.",
@@ -17730,6 +17840,7 @@
         "provider_not_reconnectable": "A hosted mailbox has no external provider to reconnect.",
         "provider_probe_failed": "The provider's token endpoint could not be reached or refused our client; retry in a minute.",
         "provider_probe_not_available": "This provider cannot be probed on this deployment yet (see context.detail).",
+        "provider_token_unavailable": "The mailbox provider gave no verdict on the token; ask again after context.retry_after seconds.",
         "provider_unavailable": "The mailbox provider did not answer the search; retry after the wait in context.retry_after seconds.",
         "recipient_suppressed": "Every recipient is on the suppression list (bounced or unsubscribed); nothing was sent.",
         "reconnect_identity_mismatch": "The grant now resolves this address to a different mailbox than the account was connected as; connect that mailbox as its own account.",
