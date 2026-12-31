@@ -16,7 +16,7 @@
 
 import { z } from 'zod';
 import type { ToolDefinition } from '@gtm/mcp-runtime/types';
-import { McpActionResponse, McpAsyncActionResponse, McpCascadeDeleteResponse, McpCreateResponse, McpGetResponse, McpSearchResponse, McpUpdateResponse } from '@gtm/mcp-shared';
+import { McpActionResponse, McpAsyncActionResponse, McpCascadeDeleteResponse, McpCreateResponse, McpGetResponse, McpSearchResponse, McpUpdateResponse, PendingRef } from '@gtm/mcp-shared';
 import {
   Calendar, CalendarAccount, CalendarAccountActivityLog, CalendarAccountCredentialsSource, CalendarAccountProvider,
   CalendarAccountStatus, CalendarConnectLink, CalendarEventConferenceProvider,
@@ -263,7 +263,10 @@ export const calendarAccountsTools: ToolDefinition[] = [
     massAction: false,
     scheduleRequired: false,
     inputSchema: z.object({ sid: sid('cl_ac_'), ...calendarsCommon }),
-    outputSchema: McpAsyncActionResponse(CalendarAccount, z.object({ enqueued_at: z.string() }).passthrough()),
+    outputSchema: McpAsyncActionResponse(CalendarAccount, z.object({ enqueued_at: z.string() }).passthrough()).extend({
+      // The service names the read that tells whether the sync has ended; the email service's sync says it the same way.
+      pending: z.array(PendingRef.extend({ polling_hint: z.string() })),
+    }),
     annotations: { title: 'Sync calendar account', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {

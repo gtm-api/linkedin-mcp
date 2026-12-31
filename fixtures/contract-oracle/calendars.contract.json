@@ -109,7 +109,113 @@
                     }
                 ]
             },
-            "response": null,
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\Calendar\\Responses\\CalendarResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider_calendar_id",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "name",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "description",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "time_zone",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "color",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "is_primary",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "is_read_only",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "access_role",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\Calendar\\Enums\\CalendarAccessRoleEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "is_busy_relevant",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "last_events_sync_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
             "filter": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\Calendar\\CalendarFilter",
                 "fields": [
@@ -282,7 +388,161 @@
                     }
                 ]
             },
-            "response": null,
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Responses\\CalendarAccountResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Enums\\CalendarAccountProviderEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "email",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "display_name",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "client_reference",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Enums\\CalendarAccountStatusEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status_reason",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "credentials_source",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Enums\\CalendarAccountCredentialsSourceEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "email_account_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "email_box_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "caldav_url",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "capabilities",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Values\\CalendarAccountCapabilitiesValue|array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "default_conference_provider",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventConferenceProviderEnum|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "sync_config",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Values\\CalendarAccountSyncConfigValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "webhook_config",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Values\\CalendarAccountWebhookConfigValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "last_calendars_sync_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "last_events_sync_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "connected_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "reconnect_required_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "disconnected_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
             "filter": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\CalendarAccountFilter",
                 "fields": [
@@ -404,7 +664,107 @@
                     }
                 ]
             },
-            "response": null,
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccountActivityLog\\Responses\\CalendarAccountActivityLogResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_event_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "action_type",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccountActivityLog\\Enums\\CalendarAccountActivityLogActionTypeEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "outcome",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccountActivityLog\\Enums\\CalendarAccountActivityLogOutcomeEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "trigger",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccountActivityLog\\Enums\\CalendarAccountActivityLogTriggerEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "error_code",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "error_message",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider_code",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "counts",
+                        "type": "?array",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "duration_ms",
+                        "type": "?int",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "trace_id",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
             "filter": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccountActivityLog\\CalendarAccountActivityLogFilter",
                 "fields": [
@@ -527,7 +887,113 @@
                     }
                 ]
             },
-            "response": null,
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarConnectLink\\Responses\\CalendarConnectLinkResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarAccount\\Enums\\CalendarAccountProviderEnum|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_account_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "success_redirect_url",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "display_name",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "client_reference",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "connect_url",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarConnectLink\\Enums\\CalendarConnectLinkStatusEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "expires_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "last_opened_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "used_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "connected_calendar_account_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "revoked_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
             "filter": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarConnectLink\\CalendarConnectLinkFilter",
                 "fields": [
@@ -744,7 +1210,209 @@
                     }
                 ]
             },
-            "response": null,
+            "response": {
+                "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Responses\\CalendarEventResponse",
+                "fields": [
+                    {
+                        "name": "sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "team_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_account_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "calendar_sid",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider_event_id",
+                        "type": "string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "ical_uid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "title",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "body",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "location",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "starts_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "ends_at",
+                        "type": "Carbon\\Carbon|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "is_all_day",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "time_zone",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "organizer",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Values\\CalendarEventOrganizerValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "attendees",
+                        "type": "array",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "attendees_count",
+                        "type": "int",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "is_organized_by_account",
+                        "type": "bool",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "my_response_status",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventResponseStatusEnum|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "status",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventStatusEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "visibility",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventVisibilityEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "transparency",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventTransparencyEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "conference",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Values\\CalendarEventConferenceValue|array|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "html_link",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "recurrence",
+                        "type": "?array",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "kind",
+                        "type": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\Enums\\CalendarEventKindEnum|string",
+                        "nullable": false,
+                        "has_default": false
+                    },
+                    {
+                        "name": "master_event_sid",
+                        "type": "?string",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "original_starts_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider_created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "provider_updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": false
+                    },
+                    {
+                        "name": "created_by",
+                        "type": "Gtm\\Lib\\Common\\Core\\Values\\AccessIdentityValue|array|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "created_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "updated_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    },
+                    {
+                        "name": "deleted_at",
+                        "type": "Carbon\\Carbon|string|null",
+                        "nullable": true,
+                        "has_default": true
+                    }
+                ]
+            },
             "filter": {
                 "class": "Gtm\\Lib\\Common\\Microservices\\Calendars\\CalendarEvent\\CalendarEventFilter",
                 "fields": [
@@ -6893,11 +7561,12 @@
                     "field": "description",
                     "rules": [
                         "sometimes",
+                        "nullable",
                         "string",
                         "max:4096"
                     ],
                     "required": false,
-                    "nullable": false,
+                    "nullable": true,
                     "type": "string",
                     "in": null,
                     "min": null,
