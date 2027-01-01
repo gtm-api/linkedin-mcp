@@ -101,7 +101,7 @@ const READ_BEFORE_THE_CALL: Array<{ toolset: string; tool: string; argument?: st
     tool,
     argument: 'reply_to_inbound',
     says: [
-      ['when the flag is for', /a person who wrote in the (named )?thread in the last 30 days/],
+      ['when the flag is for', /a person who has ever written in the (named )?thread/],
       ['what an ignored flag does', /ignored and the message counts/],
       ['how a refusal shows an ignored flag', /429 (with cause )?held or daily_saturation/],
     ] satisfies Array<[string, RegExp]>,

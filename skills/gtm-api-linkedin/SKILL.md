@@ -157,10 +157,10 @@ and holds the account's connection requests until the time in `retry_after`: the
 day, and at least 12 hours. Nothing you pass lifts it. It can stand for longer than a day, and then
 the next attempt gets the same answer with a new time.
 
-**A reply does not have to spend the budget.** When a message answers a person who wrote in that
-conversation in the last 30 days, name the conversation and pass `reply_to_inbound: true`. The
-reply leaves the day's budget alone and goes out even when that budget is spent. The server checks
-the flag against the stored conversation. Where it does not hold (nobody wrote there, the message
+**A reply does not have to spend the budget.** When a message answers a person who has ever written
+in that conversation, name the conversation and pass `reply_to_inbound: true`. The reply leaves the
+day's budget alone and goes out even when that budget is spent. The server checks the flag against
+the stored conversation. Where it does not hold (nobody else has written there, the message
 is addressed to a person instead of a conversation, the free plan, more than 100 such replies a
 day) the flag is ignored and the message counts as usual, so nothing breaks, and
 `result.limit_exempt` in the answer says which it was. On a spent day an ignored flag comes back as
