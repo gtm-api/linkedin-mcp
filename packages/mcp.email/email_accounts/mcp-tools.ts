@@ -573,7 +573,7 @@ export const emailAccountsTools: ToolDefinition[] = [
     ...base,
     name: 'get_email_accounts_daily_sends',
     description:
-      "Outbound mail per mailbox per calendar day, for a chart or a pacing check: items holds one entry per mailbox per day that sent, with sent (what left) and bounced (the part of it that came back); a day with nothing sent has no entry. period is two dates, both included, at most 31 days, read in the server's time zone (metrics.period.time_zone says which), so the days of different mailboxes line up. filter email_account_sid narrows it to named mailboxes. Today's count against today's cap is on the mailbox itself (sent_today, daily_cap_today). Requires can_view_email_accounts.",
+      "Outbound mail per mailbox per calendar day, for a chart or a pacing check: items holds one entry per mailbox per day that sent, with sent (the mail that left, whoever sent it), bounced (the part of it that came back) and limit_exempt (replies that spent no limit, in neither number); a day with nothing sent has no entry. period is two dates, both included, at most 31 days, read in the server's time zone (metrics.period.time_zone says which), so the days of different mailboxes line up. filter email_account_sid narrows it to named mailboxes. Today's count against today's cap is on the mailbox itself (sent_today, daily_cap_today): it holds the mail sent through this platform alone, so sent here can stand above the cap while the limit is kept. Requires can_view_email_accounts.",
     toolClass: 'typical',
     route: emailRoute('POST', '/api/email-accounts/daily-sends'),
     operation: 'metrics',
@@ -601,8 +601,11 @@ export const emailAccountsTools: ToolDefinition[] = [
       items: z.array(z.object({
         date: z.string().describe('YYYY-MM-DD in time_zone.'),
         email_account_sid: z.string(),
-        sent: z.number().int(),
-        bounced: z.number().int(),
+        sent: z.number().int()
+          .describe('The mail that left the mailbox that day, sent or bounced, whoever sent it: mail of another tool or a mail client that the sync mirrored is in it.'),
+        bounced: z.number().int().describe('The part of sent that came back.'),
+        limit_exempt: z.number().int()
+          .describe('Replies that spent no limit (reply_to_inbound), bounced ones included. In neither sent nor bounced: every mail of the day is sent plus limit_exempt.'),
       })),
     }),
     annotations: { title: 'Email account daily sends', ...RO },
